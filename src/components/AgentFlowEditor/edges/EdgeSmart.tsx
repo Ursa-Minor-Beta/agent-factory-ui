@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react';
-import { BaseEdge, Position, useNodes, type Node } from '@xyflow/react';
+import { useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { BaseEdge, Position, useNodes, useReactFlow, type Node } from '@xyflow/react';
 import { EdgePhoton } from './EdgePhoton';
 import { edgeLayoutStore, type BackLine, type EdgeLayout } from './edgeLayoutStore';
 
@@ -319,6 +319,8 @@ function getPath(params: GetPointsParams): string {
 }
 
 export function EdgeSmart(edgeProps: EdgeProps) {
+  const { screenToFlowPosition } = useReactFlow();
+  const [, rerender] = useState(0);
   const { nodesToConnect, sourceSlotsCount } = useFindSourceTarget(edgeProps.source, edgeProps.target);
   const sourceNodeBox = getBox(
     nodesToConnect.source.position.x,
@@ -353,9 +355,69 @@ export function EdgeSmart(edgeProps: EdgeProps) {
   const path = getPath(edgePathParams);
   edgeLayoutStore.set(edgeProps.id, layout);
 
+  // Draggable middle segment: turn line of a forward edge or middle line of a back edge
+  const { sourceX, sourceY, targetX, targetY } = edgeProps;
+  let handle: { path: string; field: 'turn' | 'back' } | null = null;
+  const turn = edgePathParams.turn;
+  if (turn !== null) {
+    const aligned = Math.abs(isVertical ? targetX - sourceX : targetY - sourceY) < alignThreshold;
+    if (!aligned) {
+      handle = {
+        field: 'turn',
+        path: isVertical ? `M ${sourceX} ${turn} L ${targetX} ${turn}` : `M ${turn} ${sourceY} L ${turn} ${targetY}`,
+      };
+    }
+  } else if (layout.back) {
+    const v = layout.back.value;
+    handle = {
+      field: 'back',
+      path: isVertical
+        ? `M ${v} ${sourceY + startOffset} L ${v} ${targetY - baseOffset / 2}`
+        : `M ${sourceX + startOffset} ${v} L ${targetX - baseOffset / 2} ${v}`,
+    };
+  }
+  // Moves across the segment: vertical segment in horizontal flow for turn, etc.
+  const dragAlongX = (handle?.field === 'turn') !== isVertical;
+
+  const handlePointerDown = (event: ReactPointerEvent<SVGPathElement>) => {
+    if (!handle || event.button !== 0) return;
+    event.stopPropagation();
+    const target = event.currentTarget;
+    target.setPointerCapture(event.pointerId);
+    const field = handle.field;
+
+    const onMove = (e: PointerEvent) => {
+      const point = screenToFlowPosition({ x: e.clientX, y: e.clientY });
+      const value = Math.round(dragAlongX ? point.x : point.y);
+      const current = edgeLayoutStore.get(edgeProps.id);
+      // Render clamps the value to min offsets
+      if (field === 'turn') edgeLayoutStore.set(edgeProps.id, { ...current, turn: value });
+      else if (current.back) edgeLayoutStore.set(edgeProps.id, { ...current, back: { ...current.back, value } });
+      rerender((n) => n + 1);
+    };
+    const onUp = (e: PointerEvent) => {
+      target.releasePointerCapture(e.pointerId);
+      target.removeEventListener('pointermove', onMove);
+      target.removeEventListener('pointerup', onUp);
+    };
+    target.addEventListener('pointermove', onMove);
+    target.addEventListener('pointerup', onUp);
+  };
+
   return (
     <>
       <BaseEdge path={path} markerEnd={edgeProps.markerEnd} style={edgeProps.style} />
+      {handle && (
+        <path
+          d={handle.path}
+          className="nodrag nopan"
+          fill="none"
+          stroke="transparent"
+          strokeWidth={12}
+          style={{ pointerEvents: 'stroke', cursor: dragAlongX ? 'col-resize' : 'row-resize' }}
+          onPointerDown={handlePointerDown}
+        />
+      )}
       {edgeProps.data?.photon !== undefined && <EdgePhoton path={path} runningMs={edgeProps.data.photon} />}
     </>
   );
