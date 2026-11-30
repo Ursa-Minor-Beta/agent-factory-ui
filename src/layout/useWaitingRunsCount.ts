@@ -5,7 +5,7 @@ const POLL_INTERVAL_MS = 30_000;
 // Dispatched after an answer from anywhere in the app - refreshes the count right away
 export const WAITING_RUNS_CHANGED_EVENT = 'waiting-runs-changed';
 
-// Number of runs waiting for human input, shown on the Monitoring > Runs nav item
+// Number of chat runs waiting for human input, shown on the Chats nav item
 export function useWaitingRunsCount() {
   const [count, setCount] = useState(0);
 
@@ -13,7 +13,7 @@ export function useWaitingRunsCount() {
     let cancelled = false;
     const load = async () => {
       try {
-        const { total } = await runsApi.listAll({ status: 'waiting', limit: 1 });
+        const { total } = await runsApi.listAll({ status: 'waiting', triggerType: 'chat', limit: 1 });
         if (!cancelled) setCount(total);
       } catch {
         // Keep the last count

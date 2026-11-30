@@ -15,7 +15,7 @@ import {
   Divider,
   TextInput,
 } from '@mantine/core';
-import { IconPlus, IconTrash, IconGhost, IconX, IconPencil, IconCheck } from '@tabler/icons-react';
+import { IconPlus, IconTrash, IconGhost, IconX, IconPencil, IconCheck, IconHandStop } from '@tabler/icons-react';
 import type { ChatSidebarProps } from './types';
 import { AgentSelect } from '../../components/common/AgentSelect';
 
@@ -41,6 +41,7 @@ interface SidebarContentProps extends ChatSidebarProps {}
 function SessionItem({
   session,
   showAgent,
+  waiting,
   isActive,
   onSelect,
   onDelete,
@@ -48,6 +49,7 @@ function SessionItem({
 }: {
   session: ChatSidebarProps['sessions'][0];
   showAgent?: boolean;
+  waiting?: boolean;
   isActive: boolean;
   onSelect: () => void;
   onDelete: (e: React.MouseEvent) => void;
@@ -115,6 +117,11 @@ function SessionItem({
       active={isActive}
       label={
         <Group justify="space-between" wrap="nowrap" gap={4}>
+          {waiting && (
+            <Tooltip label="Waiting for input">
+              <IconHandStop size={14} color="var(--mantine-color-yellow-filled)" style={{ flexShrink: 0 }} />
+            </Tooltip>
+          )}
           <Box style={{ flex: 1, minWidth: 0 }}>
             <Text size="sm" truncate>
               {displayText}
@@ -161,6 +168,7 @@ function SidebarContent({
   showAgent,
   loadingMore,
   onLoadMore,
+  waitingSessionIds,
   agentFilter,
   onAgentFilterChange,
   currentSessionId,
@@ -226,6 +234,7 @@ function SidebarContent({
                 key={session.id}
                 session={session}
                 showAgent={showAgent}
+                waiting={waitingSessionIds?.has(session.id)}
                 isActive={currentSessionId === session.id}
                 onSelect={() => onSelectSession(session)}
                 onDelete={(e) => onDeleteSession(session.id, e)}
@@ -255,6 +264,7 @@ export function ChatSidebar({
   showAgent,
   loadingMore,
   onLoadMore,
+  waitingSessionIds,
   agentFilter,
   onAgentFilterChange,
   currentSessionId,
@@ -273,6 +283,7 @@ export function ChatSidebar({
       showAgent={showAgent}
       loadingMore={loadingMore}
       onLoadMore={onLoadMore}
+      waitingSessionIds={waitingSessionIds}
       agentFilter={agentFilter}
       onAgentFilterChange={onAgentFilterChange}
       currentSessionId={currentSessionId}

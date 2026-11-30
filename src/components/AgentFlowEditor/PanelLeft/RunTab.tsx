@@ -127,7 +127,7 @@ export const RunTab = memo(function RunTab({ agent, onRunStart, onNodeStatus, on
           if (animateRef.current) onNodeStatus?.(data.nodeId, data.status, runningMsRef.current);
         },
         onWaiting: (data) => {
-          if (animateRef.current) data.waiting.forEach((request) => onNodeStatus?.(request.nodeId, 'waiting', runningMsRef.current));
+          if (animateRef.current) data.waiting.forEach((request) => onNodeStatus?.(request.path?.[0] ?? request.nodeId, 'waiting', runningMsRef.current));
         },
         onSubagentStatus: (data) => {
           // Sub-agent runs while any of its nodes runs

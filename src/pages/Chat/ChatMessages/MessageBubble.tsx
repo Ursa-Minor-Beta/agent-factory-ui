@@ -24,7 +24,7 @@ interface MessageBubbleProps {
   isFirst: boolean;
   onViewRun: (runId: string) => void;
   onRepeat?: (input: Record<string, unknown>) => void;
-  onHumanAnswered?: (runId: string, nodeId: string) => void;
+  onHumanAnswered?: (runId: string, requestId: string) => void;
 }
 
 // Memoized - the list re-renders on every stream update, bubbles only when their own props change
@@ -73,8 +73,8 @@ export const MessageBubble = memo(function MessageBubble({ message, isFirst, onV
           <HumanInputList
             runId={message.runId}
             requests={message.waitingFor}
-            onAnswered={(nodeId) => onHumanAnswered?.(message.runId!, nodeId)}
-            onAlreadyAnswered={(nodeId) => onHumanAnswered?.(message.runId!, nodeId)}
+            onAnswered={(requestId) => onHumanAnswered?.(message.runId!, requestId)}
+            onAlreadyAnswered={(requestId) => onHumanAnswered?.(message.runId!, requestId)}
           />
         ) : message.status === 'cancelled' ? (
           <Group gap={6} wrap="nowrap">

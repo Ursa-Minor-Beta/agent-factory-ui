@@ -54,6 +54,7 @@ export function ChatPage() {
         sessions={vm.sessions}
         showAgent
         loadingMore={vm.sessionsLoadingMore}
+        waitingSessionIds={vm.waitingSessionIds}
         onLoadMore={vm.loadMoreSessions}
         agentFilter={vm.sessionsAgentFilter}
         onAgentFilterChange={vm.setSessionsAgentFilter}
@@ -122,7 +123,7 @@ export function ChatPage() {
           onHeightChange={vm.setInputHeight}
           waiting={
             vm.currentRunId && vm.waiting.length > 0
-              ? { runId: vm.currentRunId, requests: vm.waiting, onAnswered: (nodeId) => vm.onHumanAnswered(vm.currentRunId!, nodeId) }
+              ? { runId: vm.currentRunId, requests: vm.waiting, onAnswered: (requestId) => vm.onHumanAnswered(vm.currentRunId!, requestId) }
               : undefined
           }
         />

@@ -64,9 +64,9 @@ export const runsApi = {
   submitToolResult: (id: string, toolCallId: string, result: unknown) =>
     api.post<void>(`/api/runs/${id}/tool-results`, { toolCallId, result }),
 
-  // 400 - invalid choice, 409 - already answered
-  submitHumanInput: (id: string, nodeId: string, answer: HumanInputAnswer) =>
-    api.post<void>(`/api/runs/${id}/human-input/${encodeURIComponent(nodeId)}`, answer),
+  // id - top-level run, requestId - waitingFor[].id; 400 - invalid choice, 409 - not answerable (answered, cancelled, finished)
+  submitHumanInput: (id: string, requestId: string, answer: HumanInputAnswer) =>
+    api.post<void>(`/api/runs/${id}/human-input/${encodeURIComponent(requestId)}`, answer),
 
   /**
    * SSE events of a run. Resolves when the server closes the stream (after done / error, or on a drop).

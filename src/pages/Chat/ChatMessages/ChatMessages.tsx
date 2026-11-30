@@ -16,7 +16,7 @@ interface ListContext {
   steps?: RunStep[];
   currentRunId?: string;
   waiting?: HumanInputRequest[];
-  onHumanAnswered: (runId: string, nodeId: string) => void;
+  onHumanAnswered: (runId: string, requestId: string) => void;
   inputHeight: number;
 }
 
@@ -74,7 +74,7 @@ export function ChatMessages({
   useEffect(() => {
     callbacksRef.current = { onViewRun, onRepeat, onHumanAnswered };
   }, [onViewRun, onRepeat, onHumanAnswered]);
-  const handleHumanAnswered = useCallback((runId: string, nodeId: string) => callbacksRef.current.onHumanAnswered(runId, nodeId), []);
+  const handleHumanAnswered = useCallback((runId: string, requestId: string) => callbacksRef.current.onHumanAnswered(runId, requestId), []);
   const handleViewRun = useCallback((runId: string) => callbacksRef.current.onViewRun(runId), []);
   const handleRepeat = useCallback((input: Record<string, unknown>) => callbacksRef.current.onRepeat(input), []);
 

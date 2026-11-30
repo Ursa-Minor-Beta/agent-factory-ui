@@ -305,8 +305,8 @@ export function useAgentStream() {
   );
 
   // Request answered here - hide it until the stream reports what's next
-  const answered = useCallback((nodeId: string) => {
-    setWaiting((prev) => prev.filter((request) => request.nodeId !== nodeId));
+  const answered = useCallback((requestId: string) => {
+    setWaiting((prev) => prev.filter((request) => request.id !== requestId));
   }, []);
 
   // Cancel the run on the server, then drop the stream

@@ -57,7 +57,7 @@ export interface ChatInputProps {
   onCancel?: () => void;
   onHeightChange?: (height: number) => void;
   // Paused run: its questions replace the input fields
-  waiting?: { runId: string; requests: HumanInputRequest[]; onAnswered: (nodeId: string) => void };
+  waiting?: { runId: string; requests: HumanInputRequest[]; onAnswered: (requestId: string) => void };
 }
 
 // Helper to extract input schema from agent nodes
@@ -87,7 +87,7 @@ export interface ChatMessagesProps {
   steps?: RunStep[];
   // Open human input requests of the live run
   waiting?: HumanInputRequest[];
-  onHumanAnswered: (runId: string, nodeId: string) => void;
+  onHumanAnswered: (runId: string, requestId: string) => void;
   inputHeight?: number;
 }
 
@@ -97,6 +97,8 @@ export interface ChatSidebarProps {
   showAgent?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
+  // Sessions whose run waits for human input
+  waitingSessionIds?: Set<string>;
   // All-chats page: filter sessions by agent
   agentFilter?: string | null;
   onAgentFilterChange?: (agentId: string | null) => void;

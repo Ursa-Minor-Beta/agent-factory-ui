@@ -5,7 +5,7 @@ import { useRunDetails } from './useRunDetails';
 import { RunDetailsTitle } from './RunDetailsTitle';
 import { RunSummaryCard, RunInputOutput } from './RunSummaryCard';
 import { NodeStatesSection } from './NodeStatesSection';
-import { HumanInputList } from '../HumanInput';
+import { WaitingRequests } from './WaitingRequests';
 
 export function RunDetailsModal() {
   const { runId, isOpen, closeRunDetails, showBackButton, trail, goBack } = useRunDetailsModal();
@@ -41,9 +41,7 @@ export function RunDetailsModal() {
         </Center>
       ) : (
         <Stack gap="lg">
-          {run.status === 'waiting' && !!run.waitingFor?.length && (
-            <HumanInputList runId={run.id} requests={run.waitingFor} onAnswered={refresh} onAlreadyAnswered={refresh} />
-          )}
+          <WaitingRequests run={run} onChange={refresh} />
           <RunSummaryCard run={run} />
           <RunInputOutput run={run} />
           <NodeStatesSection run={run} childTrail={childTrail} />

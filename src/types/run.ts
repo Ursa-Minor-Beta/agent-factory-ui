@@ -4,12 +4,23 @@ import type { ProviderType } from './provider';
 export type NodeStatus = 'pending' | 'running' | 'waiting' | 'completed' | 'failed' | 'skipped';
 export type RunStatus = 'pending' | 'running' | 'waiting' | 'completed' | 'failed' | 'cancelling' | 'cancelled';
 
-// Open question of a paused `human` node - answered via runsApi.submitHumanInput
+// Open question of a paused `human` node - answered on the top-level run via runsApi.submitHumanInput(id)
 export interface HumanInputRequest {
+  id: string;
+  runId: string; // Run that contains the node (a sub-agent run when nested)
   nodeId: string;
-  prompt: string;
+  // [nodeId] at top level; [callerNodeId, agentName, ..., nodeId] when nested
+  path: string[];
+  prompt: string; // Markdown
   choices?: string[];
   requestedAt: string;
+}
+
+// "Middle › Approver" - agent names along the path of a nested request; null at top level
+export function getHumanInputSource(request: HumanInputRequest): string | null {
+  const path = request.path ?? [];
+  if (path.length <= 1) return null;
+  return path.filter((_, index) => index % 2 === 1).join(' › ');
 }
 
 // Run is still going on the server (waiting = paused on human nodes)

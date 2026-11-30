@@ -38,7 +38,8 @@ export function RunDetailsTitle({ run, trail, showBackButton, onBack, loading, c
       {run && (
         <>
           <RunStatusBadge status={run.status} size="md" withIcon={false} />
-          {active && (
+          {/* Paused run is not working - nothing to stop here */}
+          {active && run.status !== 'waiting' && (
             <Tooltip label="Stop">
               <ActionIcon variant="subtle" size="sm" color="red" onClick={onCancel} loading={cancelling}>
                 <IconPlayerStop size={16} />

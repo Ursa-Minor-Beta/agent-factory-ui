@@ -32,7 +32,7 @@ export interface UseStreamViewModelReturn {
   // Follow a run that is already going (after a refresh, or a waiting message answered from history)
   resume: (runId: string) => Promise<void>;
   // Human input request answered here - hidden until the run reports what's next
-  answered: (nodeId: string) => void;
+  answered: (requestId: string) => void;
   cancel: () => Promise<void>;
   // Drop the stream without cancelling the run
   abort: () => void;

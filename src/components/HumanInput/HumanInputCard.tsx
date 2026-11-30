@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Group, Paper, Radio, Stack, Text, Textarea } from '@mantine/core';
 import { runsApi, ApiError } from '../../api';
-import type { HumanInputRequest } from '../../types';
+import { getHumanInputSource, type HumanInputRequest } from '../../types';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import { WAITING_RUNS_CHANGED_EVENT } from '../../layout/useWaitingRunsCount';
 
 interface HumanInputCardProps {
+  // Top-level run - nested requests are answered there too
   runId: string;
   request: HumanInputRequest;
   // Answer accepted - the run goes on
-  onAnswered?: (nodeId: string) => void;
-  // 409 - someone else answered first; the caller reloads what it shows
-  onAlreadyAnswered?: (nodeId: string) => void;
+  onAnswered?: (requestId: string) => void;
+  // 409 - not answerable any more (answered elsewhere, cancelled, finished); the caller reloads what it shows
+  onAlreadyAnswered?: (requestId: string) => void;
+  // Show the request without the answer form (waiting sub-agent run)
+  readOnly?: boolean;
   // Shown left of Send (e.g. Stop)
   actions?: React.ReactNode;
   // false - no border / padding, when placed inside another panel
@@ -22,7 +25,8 @@ interface HumanInputCardProps {
  * Question of a paused `human` node: prompt, a list of choices to pick from (or a free-form answer
  * without choices) and an optional note sent as data.note.
  */
-export function HumanInputCard({ runId, request, onAnswered, onAlreadyAnswered, actions, withFrame = true }: HumanInputCardProps) {
+export function HumanInputCard({ runId, request, onAnswered, onAlreadyAnswered, readOnly, actions, withFrame = true }: HumanInputCardProps) {
+  const source = getHumanInputSource(request);
   const [note, setNote] = useState('');
   const [answer, setAnswer] = useState('');
   const [choice, setChoice] = useState<string | null>(null);
@@ -38,15 +42,15 @@ export function HumanInputCard({ runId, request, onAnswered, onAlreadyAnswered, 
     setSubmitting(true);
     setError('');
     try {
-      await runsApi.submitHumanInput(runId, request.nodeId, { choice: hasChoices ? choice ?? undefined : undefined, data });
+      await runsApi.submitHumanInput(runId, request.id, { choice: hasChoices ? choice ?? undefined : undefined, data });
       window.dispatchEvent(new CustomEvent(WAITING_RUNS_CHANGED_EVENT));
-      onAnswered?.(request.nodeId);
+      onAnswered?.(request.id);
     } 
     catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         window.dispatchEvent(new CustomEvent(WAITING_RUNS_CHANGED_EVENT));
-        onAlreadyAnswered?.(request.nodeId);
-        setError('Already answered');
+        onAlreadyAnswered?.(request.id);
+        setError(err.message || 'This question can no longer be answered');
       } 
       else {
         setError(err instanceof Error ? err.message : 'Failed to send the answer');
@@ -63,15 +67,18 @@ export function HumanInputCard({ runId, request, onAnswered, onAlreadyAnswered, 
       radius="lg"
       p={withFrame ? 'sm' : 0}
       bg={withFrame ? undefined : 'transparent'}
-      style={withFrame ? { borderColor: 'var(--mantine-color-yellow-filled)' } : undefined}
     >
       <Stack gap="xs">
         <Group gap={6} wrap="nowrap">
-          <Text size="xs" c="dimmed" fw={500}>Waiting for input · {request.nodeId}</Text>
+          <Text size="xs" c="yellow" fw={500}>
+            Waiting for input · {source ? `${source} › ${request.nodeId}` : request.nodeId}
+          </Text>
         </Group>
         <Box fz="sm">
           <MarkdownRenderer>{request.prompt}</MarkdownRenderer>
         </Box>
+        {!readOnly && (
+        <>
         {hasChoices ? (
           <Radio.Group value={choice} onChange={setChoice}>
             <Stack gap={4}>
@@ -116,6 +123,8 @@ export function HumanInputCard({ runId, request, onAnswered, onAlreadyAnswered, 
             Send
           </Button>
         </Group>
+        </>
+        )}
       </Stack>
     </Paper>
   );
@@ -131,7 +140,7 @@ export function HumanInputList({ requests, actions, ...props }: HumanInputListPr
     <Stack gap="xs">
       {requests.map((request, index) => (
         <HumanInputCard
-          key={request.nodeId}
+          key={request.id}
           request={request}
           actions={index === requests.length - 1 ? actions : undefined}
           {...props}

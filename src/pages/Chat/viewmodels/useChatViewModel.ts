@@ -9,6 +9,7 @@ import { useAgentViewModel } from './useAgentViewModel';
 import { useSessionsViewModel } from './useSessionsViewModel';
 import { useMessagesViewModel } from './useMessagesViewModel';
 import { useStreamViewModel } from './useStreamViewModel';
+import { useWaitingSessions } from './useWaitingSessions';
 import type { RunStep } from '../../../components/AgentStream';
 
 export interface UseChatViewModelReturn {
@@ -29,6 +30,7 @@ export interface UseChatViewModelReturn {
   sessions: Session[];
   sessionsLoading: boolean;
   sessionsLoadingMore: boolean;
+  waitingSessionIds: Set<string>;
   loadMoreSessions: () => Promise<void>;
   currentSessionId: string | null;
   isIncognitoSession: boolean;
@@ -52,7 +54,7 @@ export interface UseChatViewModelReturn {
   statusText?: string;
   steps: RunStep[];
   waiting: HumanInputRequest[];
-  onHumanAnswered: (runId: string, nodeId: string) => void;
+  onHumanAnswered: (runId: string, requestId: string) => void;
   send: (input: Record<string, unknown>) => void;
   cancel: () => Promise<void>;
   onRepeat: (input: Record<string, unknown>) => void;
@@ -228,9 +230,9 @@ export function useChatViewModel(): UseChatViewModelReturn {
 
   // Answer sent from a card: the live run goes on in its stream; a history card starts following its run
   const onHumanAnswered = useCallback(
-    (runId: string, nodeId: string) => {
+    (runId: string, requestId: string) => {
       if (runId === streamVM.currentRunId) {
-        answered(nodeId);
+        answered(requestId);
         return;
       }
       if (sending) return;
@@ -239,6 +241,17 @@ export function useChatViewModel(): UseChatViewModelReturn {
     },
     [streamVM.currentRunId, sending, answered, resumeRun, sessionsVM.currentSessionId]
   );
+
+  // Waiting sessions from the server, plus the open one while its live run waits (answered = not waiting)
+  const serverWaitingSessionIds = useWaitingSessions();
+  const waitingSessionIds = useMemo(() => {
+    const ids = new Set(serverWaitingSessionIds);
+    if (currentSessionId && streamVM.currentRunId) {
+      if (streamVM.waiting.length > 0) ids.add(currentSessionId);
+      else ids.delete(currentSessionId);
+    }
+    return ids;
+  }, [serverWaitingSessionIds, currentSessionId, streamVM.currentRunId, streamVM.waiting.length]);
 
   // The live run's waiting message is shown by the run status footer instead
   const messages = useMemo(
@@ -366,6 +379,7 @@ export function useChatViewModel(): UseChatViewModelReturn {
     sessions: sessionsVM.sessions,
     sessionsLoading: sessionsVM.loading,
     sessionsLoadingMore: sessionsVM.loadingMore,
+    waitingSessionIds,
     loadMoreSessions: sessionsVM.loadMore,
     currentSessionId: sessionsVM.currentSessionId,
     isIncognitoSession: sessionsVM.isIncognitoSession,

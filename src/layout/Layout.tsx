@@ -99,11 +99,9 @@ export function Layout() {
   };
 
   const waitingCount = useWaitingRunsCount();
-  // Runs waiting for human input - counted on Monitoring > Runs
+  // Chat runs waiting for human input - counted on Chats
   const filteredNavItems = filterNavItems(navItems).map((item) =>
-    item.children
-      ? { ...item, children: item.children.map((child) => (child.path === routes.runs() ? { ...child, badge: waitingCount } : child)) }
-      : item
+    item.path === routes.chats() ? { ...item, badge: waitingCount } : item
   );
   const navCollapsed = collapsed && !isMobile;
   const navbarWidth = navCollapsed ? 64 : 240;

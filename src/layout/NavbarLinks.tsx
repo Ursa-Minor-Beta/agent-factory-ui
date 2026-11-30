@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { NavLink, Tooltip, AppShell, HoverCard, Stack, Badge } from '@mantine/core';
+import { NavLink, Tooltip, AppShell, HoverCard, Stack, Badge, Indicator } from '@mantine/core';
 import { useLocalStorage } from '@mantine/hooks';
 import type { NavItem } from './types';
 
@@ -44,11 +44,6 @@ export function NavbarLinks({ items, collapsed, closeMobile }: NavbarLinksProps)
         active={location.pathname === child.path}
         label={child.label}
         leftSection={child.icon}
-        rightSection={child.badge ? (
-          <Tooltip label="Waiting for input">
-            <Badge size="sm" color="yellow" variant="light">{child.badge}</Badge>
-          </Tooltip>
-        ) : undefined}
         onClick={closeMobile}
         style={style}
       />
@@ -134,7 +129,16 @@ export function NavbarLinks({ items, collapsed, closeMobile }: NavbarLinksProps)
               to={item.path}
               active={location.pathname === item.path}
               label={collapsed ? '' : item.label}
-              leftSection={item.icon}
+              leftSection={
+                collapsed && item.badge ? (
+                  <Indicator label={item.badge} size={14} color="yellow" offset={2}>{item.icon}</Indicator>
+                ) : item.icon
+              }
+              rightSection={!collapsed && item.badge ? (
+                <Tooltip label="Waiting for input">
+                  <Badge size="sm" color="yellow" variant="light">{item.badge}</Badge>
+                </Tooltip>
+              ) : undefined}
               onClick={closeMobile}
               style={{
                 borderRadius: 'var(--mantine-radius-md)',
