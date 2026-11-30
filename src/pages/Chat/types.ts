@@ -1,4 +1,4 @@
-import type { Agent, Session, InputSchema, MessageToolCall, MessageStatus } from '../../types';
+import type { Agent, Session, InputSchema, MessageToolCall, MessageStatus, HumanInputRequest } from '../../types';
 import type { RunStep } from '../../components/AgentStream';
 
 export interface MessageAttachment {
@@ -26,7 +26,8 @@ export interface ChatMessage {
   runId?: string;
   rawInput?: Record<string, unknown>; // Original input for user messages (for repeat)
   toolCalls?: MessageToolCall[]; // Assistant messages: top-level tools used for the answer
-  status?: MessageStatus; // Assistant messages: failed - content is the error message, cancelled - stopped by the user
+  status?: MessageStatus; // Assistant messages: failed - content is the error message, cancelled - stopped by the user, waiting - paused on human nodes
+  waitingFor?: HumanInputRequest[]; // status 'waiting' only
 }
 
 export interface QueuedMessage {
@@ -35,7 +36,9 @@ export interface QueuedMessage {
 }
 
 export interface ChatHeaderProps {
-  agent: Agent;
+  agent: Agent | null;
+  // All-chats page, new chat: pick the agent in place of its name
+  onSelectAgent?: (agentId: string | null) => void;
   workspaceName?: string;
   isIncognito: boolean;
   isMobile: boolean;
@@ -52,7 +55,10 @@ export interface ChatInputProps {
   draftKey: string;
   isMobile: boolean;
   onCancel?: () => void;
-  onHeightChange?: (height: number) => void;}
+  onHeightChange?: (height: number) => void;
+  // Paused run: its questions replace the input fields
+  waiting?: { runId: string; requests: HumanInputRequest[]; onAnswered: (requestId: string) => void };
+}
 
 // Helper to extract input schema from agent nodes
 export function getInputSchema(agent: Agent): InputSchema {
@@ -79,11 +85,23 @@ export interface ChatMessagesProps {
   onRepeat: (input: Record<string, unknown>) => void;
   statusText?: string;
   steps?: RunStep[];
+  // Open human input requests of the live run
+  waiting?: HumanInputRequest[];
+  onHumanAnswered: (runId: string, requestId: string) => void;
   inputHeight?: number;
 }
 
 export interface ChatSidebarProps {
   sessions: Session[];
+  // All-chats page: show each session's agent
+  showAgent?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
+  // Sessions whose run waits for human input
+  waitingSessionIds?: Set<string>;
+  // All-chats page: filter sessions by agent
+  agentFilter?: string | null;
+  onAgentFilterChange?: (agentId: string | null) => void;
   currentSessionId: string | null;
   loading: boolean;
   onNewChat: (incognito?: boolean) => void;

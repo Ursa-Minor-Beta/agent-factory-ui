@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ActionIcon, Anchor, Breadcrumbs, Group, Text, Tooltip } from '@mantine/core';
 import { IconArrowLeft, IconPlayerStop, IconRefresh } from '@tabler/icons-react';
-import type { Run } from '../../types';
+import { isRunActive, type Run } from '../../types';
 import { buildRunDetailsSearch, type RunTrailItem } from './useRunDetailsModal';
 import { RunStatusBadge } from './RunStatusBadge';
 import { CopyIconButton, toJson } from './CopyIconButton';
@@ -19,7 +19,7 @@ interface RunDetailsTitleProps {
 
 // Breadcrumbs of parent runs + status and actions
 export function RunDetailsTitle({ run, trail, showBackButton, onBack, loading, cancelling, onRefresh, onCancel }: RunDetailsTitleProps) {
-  const active = run && (run.status === 'pending' || run.status === 'running');
+  const active = run && isRunActive(run.status);
   return (
     <Group gap="sm">
       {showBackButton && (
@@ -38,7 +38,8 @@ export function RunDetailsTitle({ run, trail, showBackButton, onBack, loading, c
       {run && (
         <>
           <RunStatusBadge status={run.status} size="md" withIcon={false} />
-          {active && (
+          {/* Paused run is not working - nothing to stop here */}
+          {active && run.status !== 'waiting' && (
             <Tooltip label="Stop">
               <ActionIcon variant="subtle" size="sm" color="red" onClick={onCancel} loading={cancelling}>
                 <IconPlayerStop size={16} />

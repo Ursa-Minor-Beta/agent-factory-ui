@@ -1,5 +1,5 @@
 import { Anchor, Box, Group, Text, Tooltip } from '@mantine/core';
-import { IconCheck, IconClock, IconPlayerPlay, IconX } from '@tabler/icons-react';
+import { IconCheck, IconClock, IconHandStop, IconPlayerPlay, IconX } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import type { Run } from '../../types';
 import { formatDuration, formatTokens, getTriggerNodeId, getTriggerToolName, sumProviderUsage } from '../../types';
@@ -11,6 +11,7 @@ const statusIcon = (status: Run['status']) =>
   status === 'completed' ? <IconCheck size={12} color="var(--mantine-color-green-6)" /> :
   status === 'failed' ? <IconX size={12} color="var(--mantine-color-red-6)" /> :
   status === 'running' ? <IconPlayerPlay size={12} color="var(--mantine-color-blue-6)" /> :
+  status === 'waiting' ? <IconHandStop size={12} color="var(--mantine-color-yellow-6)" /> :
   <IconClock size={12} color="var(--mantine-color-dimmed)" />;
 
 /** Child run token total (includes its own child runs), with in/out in a tooltip */

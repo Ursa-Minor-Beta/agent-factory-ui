@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, useParams } from 'react-router-dom';
 import { Center, Loader } from '@mantine/core';
 import { Layout } from './layout/Layout';
 import { ProtectedRoute } from './layout/ProtectedRoute';
@@ -28,6 +28,11 @@ const NotFoundPage = lazy(() => import('./pages/NotFound').then(m => ({ default:
 const ErrorPage = lazy(() => import('./pages/ErrorPage').then(m => ({ default: m.ErrorPage })));
 const WorkspacesPage = lazy(() => import('./pages/Workspaces/Workspaces').then(m => ({ default: m.WorkspacesPage })));
 const WorkspaceDetailPage = lazy(() => import('./pages/Workspaces/WorkspaceDetailPage').then(m => ({ default: m.WorkspaceDetailPage })));
+
+const LegacyChatRedirect = () => {
+  const { agentId, sessionId } = useParams();
+  return <Navigate to={routes.agentChat(agentId!, sessionId)} replace />;
+};
 
 const PageLoader = () => (
   <Center style={{ height: '100%', minHeight: 400 }}>
@@ -73,12 +78,9 @@ export const router = createBrowserRouter([
         element: <AgentsPage />,
       },
       {
-        path: 'agents/:agentId/chat',
-        element: <ChatPage />,
-      },
-      {
-        path: 'agents/:agentId/chat/:sessionId',
-        element: <ChatPage />,
+        // Old chat links
+        path: 'agents/:agentId/chat/:sessionId?',
+        element: <LegacyChatRedirect />,
       },
       {
         path: 'agents/:agentId/editor',
@@ -138,6 +140,14 @@ export const router = createBrowserRouter([
             element: <WorkspaceDetailPage />,
           },
         ],
+      },
+      {
+        path: 'chats',
+        element: <ChatPage />,
+      },
+      {
+        path: 'chats/:sessionId',
+        element: <ChatPage />,
       },
       {
         path: 'monitoring',

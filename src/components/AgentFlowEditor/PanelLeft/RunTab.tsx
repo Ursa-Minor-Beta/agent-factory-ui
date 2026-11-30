@@ -11,6 +11,7 @@ import { useRunDetailsModal } from '../../RunDetailsModal';
 import { MessageContent } from '../../../pages/Chat/ChatMessages';
 import { useChatFavicon } from '../../../pages/Chat/useChatFavicon';
 import { useAgentStream, RunStatus, RunSteps, RunErrorAlert } from '../../AgentStream';
+import { HumanInputList } from '../../HumanInput';
 import type { AgentStreamResult } from '../../AgentStream/useAgentStream';
 import { RUN_INPUTS_STORAGE_KEY, RUN_INPUTS_OPEN_STORAGE_KEY } from '../../../utils/session';
 
@@ -78,7 +79,7 @@ export const RunTab = memo(function RunTab({ agent, onRunStart, onNodeStatus, on
   runningMsRef.current = runningMs;
   const stream = useAgentStream();
   const { running, start: startStream, cancel: handleStop } = stream;
-  useChatFavicon(running);
+  useChatFavicon(running && stream.waiting.length === 0);
   // Raw response - MessageContent will parse it
   const [response, setResponse] = useState<string>();
   // Sub-agent id -> its nodes that started and haven't finished yet, and whether any node failed
@@ -124,6 +125,9 @@ export const RunTab = memo(function RunTab({ agent, onRunStart, onNodeStatus, on
       {
         onStatus: (data: ChatStatusEvent) => {
           if (animateRef.current) onNodeStatus?.(data.nodeId, data.status, runningMsRef.current);
+        },
+        onWaiting: (data) => {
+          if (animateRef.current) data.waiting.forEach((request) => onNodeStatus?.(request.path?.[0] ?? request.nodeId, 'waiting', runningMsRef.current));
         },
         onSubagentStatus: (data) => {
           // Sub-agent runs while any of its nodes runs
@@ -304,7 +308,10 @@ export const RunTab = memo(function RunTab({ agent, onRunStart, onNodeStatus, on
               {!animate && <RunSteps steps={stream.steps} />}
 
               {/* Loading indicator */}
-              {running && <RunStatus statusText={stream.statusText} mb="xs" />}
+              {running && stream.waiting.length === 0 && <RunStatus statusText={stream.statusText} mb="xs" />}
+              {stream.runId && stream.waiting.length > 0 && (
+                <HumanInputList runId={stream.runId} requests={stream.waiting} onAnswered={stream.answered} onAlreadyAnswered={stream.answered} />
+              )}
 
               {/* Error */}
               {stream.error && <RunErrorAlert error={stream.error} size="xs" mb="xs" />}

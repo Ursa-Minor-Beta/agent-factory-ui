@@ -11,10 +11,11 @@ import type { NodeTypeName } from '../nodes';
  * - object: JSON object or array
  * - enum: Single selection from predefined values
  * - enum[]: Multiple selections from predefined values
+ * - string[]: List of free strings (e.g. human node choices)
  */
 export interface NodeTypeOption {
   name: string;
-  type: 'string' | 'text' | 'code' | 'number' | 'boolean' | 'object' | 'array' | 'enum' | 'enum[]';
+  type: 'string' | 'text' | 'code' | 'number' | 'boolean' | 'object' | 'array' | 'enum' | 'enum[]' | 'string[]';
   required?: boolean;
   default?: unknown;
   description?: string;

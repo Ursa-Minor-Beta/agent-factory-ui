@@ -5,7 +5,7 @@ import type { Run } from '../../types';
 const POLL_INTERVAL_MS = 1_000;
 
 /**
- * Loads a run with its child runs, polls while it runs, cancels it.
+ * Loads a run with its child runs, polls while it runs (not while it waits for input - refresh / answer reloads it), cancels it.
  * Responses of a previous run id (or after close) are ignored.
  */
 export function useRunDetails(runId: string | null, enabled: boolean) {

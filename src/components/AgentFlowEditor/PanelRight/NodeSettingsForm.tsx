@@ -33,6 +33,11 @@ const SECRET_FIELDS: Record<string, string[]> = {
   http: ['url', 'headers', 'body'],
 };
 
+// Array options edited as a list of strings
+const STRING_LIST_FIELDS: Record<string, string[]> = {
+  human: ['choices'],
+};
+
 export function NodeSettingsForm({ node, nodes, nodeTypes, templateRefs, onUpdate, onUpdateId, onReplace }: NodeSettingsFormProps) {
   const { register, reset, watch } = useForm<NodeFormData>();
   const updateTimeoutRef = useRef<number | undefined>(undefined);
@@ -108,7 +113,7 @@ export function NodeSettingsForm({ node, nodes, nodeTypes, templateRefs, onUpdat
     const map: Record<string, NodeTypeOption> = {};
     if (nodeType?.options) {
       for (const option of nodeType.options) {
-        map[option.name] = option;
+        map[option.name] = STRING_LIST_FIELDS[node.type ?? '']?.includes(option.name) ? { ...option, type: 'string[]' } : option;
       }
     }
     return map;

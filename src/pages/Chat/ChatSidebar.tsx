@@ -15,8 +15,9 @@ import {
   Divider,
   TextInput,
 } from '@mantine/core';
-import { IconPlus, IconTrash, IconGhost, IconX, IconPencil, IconCheck } from '@tabler/icons-react';
+import { IconPlus, IconTrash, IconGhost, IconX, IconPencil, IconCheck, IconHandStop } from '@tabler/icons-react';
 import type { ChatSidebarProps } from './types';
+import { AgentSelect } from '../../components/common/AgentSelect';
 
 function formatSessionTime(dateStr: string) {
   const date = new Date(dateStr);
@@ -39,12 +40,16 @@ interface SidebarContentProps extends ChatSidebarProps {}
 
 function SessionItem({
   session,
+  showAgent,
+  waiting,
   isActive,
   onSelect,
   onDelete,
   onRename,
 }: {
   session: ChatSidebarProps['sessions'][0];
+  showAgent?: boolean;
+  waiting?: boolean;
   isActive: boolean;
   onSelect: () => void;
   onDelete: (e: React.MouseEvent) => void;
@@ -112,9 +117,21 @@ function SessionItem({
       active={isActive}
       label={
         <Group justify="space-between" wrap="nowrap" gap={4}>
-          <Text size="sm" truncate style={{ flex: 1 }}>
-            {displayText}
-          </Text>
+          {waiting && (
+            <Tooltip label="Waiting for input">
+              <IconHandStop size={14} color="var(--mantine-color-yellow-filled)" style={{ flexShrink: 0 }} />
+            </Tooltip>
+          )}
+          <Box style={{ flex: 1, minWidth: 0 }}>
+            <Text size="sm" truncate>
+              {displayText}
+            </Text>
+            {showAgent && session.agentName && (
+              <Text size="xs" c="dimmed" truncate>
+                {session.agentName}
+              </Text>
+            )}
+          </Box>
           <Group gap={2} wrap="nowrap">
             <ActionIcon
               size="xs"
@@ -148,6 +165,12 @@ function SessionItem({
 
 function SidebarContent({
   sessions,
+  showAgent,
+  loadingMore,
+  onLoadMore,
+  waitingSessionIds,
+  agentFilter,
+  onAgentFilterChange,
   currentSessionId,
   loading,
   onNewChat,
@@ -185,7 +208,17 @@ function SidebarContent({
         Conversations
       </Text>
 
-      <ScrollArea style={{ flex: 1 }}>
+      {onAgentFilterChange && (
+        <AgentSelect
+          size="xs"
+          placeholder="All agents"
+          value={agentFilter ?? null}
+          onChange={onAgentFilterChange}
+          clearable
+        />
+      )}
+
+      <ScrollArea style={{ flex: 1 }} onBottomReached={onLoadMore}>
         {loading ? (
           <Center py="md">
             <Loader size="sm" />
@@ -200,12 +233,19 @@ function SidebarContent({
               <SessionItem
                 key={session.id}
                 session={session}
+                showAgent={showAgent}
+                waiting={waitingSessionIds?.has(session.id)}
                 isActive={currentSessionId === session.id}
                 onSelect={() => onSelectSession(session)}
                 onDelete={(e) => onDeleteSession(session.id, e)}
                 onRename={(title) => onRenameSession(session.id, title)}
               />
             ))}
+            {loadingMore && (
+              <Center py="xs">
+                <Loader size="xs" />
+              </Center>
+            )}
           </Stack>
         )}
       </ScrollArea>
@@ -221,6 +261,12 @@ interface ChatSidebarComponentProps extends ChatSidebarProps {
 
 export function ChatSidebar({
   sessions,
+  showAgent,
+  loadingMore,
+  onLoadMore,
+  waitingSessionIds,
+  agentFilter,
+  onAgentFilterChange,
   currentSessionId,
   loading,
   onNewChat,
@@ -234,6 +280,12 @@ export function ChatSidebar({
   const sidebarContent = (
     <SidebarContent
       sessions={sessions}
+      showAgent={showAgent}
+      loadingMore={loadingMore}
+      onLoadMore={onLoadMore}
+      waitingSessionIds={waitingSessionIds}
+      agentFilter={agentFilter}
+      onAgentFilterChange={onAgentFilterChange}
       currentSessionId={currentSessionId}
       loading={loading}
       onNewChat={(incognito) => {

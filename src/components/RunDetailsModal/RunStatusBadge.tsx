@@ -1,11 +1,12 @@
 import { Badge } from '@mantine/core';
-import { IconCheck, IconClock, IconPlayerPlay, IconX } from '@tabler/icons-react';
+import { IconCheck, IconClock, IconHandStop, IconPlayerPlay, IconX } from '@tabler/icons-react';
 import { nodeStatusColors, statusColors, type NodeStatus, type RunStatus } from '../../types';
 
 const statusIcon = (status: string) =>
   status === 'completed' ? <IconCheck size={10} /> :
   status === 'failed' ? <IconX size={10} /> :
   status === 'running' ? <IconPlayerPlay size={10} /> :
+  status === 'waiting' ? <IconHandStop size={10} /> :
   <IconClock size={10} />;
 
 // Run or node status

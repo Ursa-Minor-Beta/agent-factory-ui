@@ -1,5 +1,5 @@
-import { api, fetchWithRefresh } from './client';
-import type { Session, Message, ChatResponse } from '../types';
+import { api } from './client';
+import type { Session, Message, ChatResponse, HumanInputRequest, RunStatus } from '../types';
 
 // SSE Event types
 export interface ChatInitEvent {
@@ -10,7 +10,7 @@ export interface ChatInitEvent {
 
 export interface ChatStatusEvent {
   nodeId: string;
-  status: 'started' | 'completed' | 'failed' | 'skipped';
+  status: 'started' | 'completed' | 'failed' | 'skipped' | 'waiting';
   statusText?: string;
 }
 
@@ -36,13 +36,23 @@ export interface ChatToolCallEvent {
   durationMs?: number; // 'completed' / 'failed' only
 }
 
+// Chat runs: ChatResult; other runs: { runId, status } (no response)
 export interface ChatDoneEvent {
-  response: string;
+  response?: string;
   files?: string[];
   runId: string;
-  sessionId: string;
-  isNewSession: boolean;
+  sessionId?: string;
+  isNewSession?: boolean;
   cancelled?: boolean;
+  status?: RunStatus;
+}
+
+// Run paused on human nodes - the stream stays open and goes on once they are answered
+export interface ChatWaitingEvent {
+  runId: string;
+  sessionId?: string;
+  response?: string;
+  waiting: HumanInputRequest[];
 }
 
 export interface ChatErrorEvent {
@@ -73,6 +83,7 @@ export interface ChatStreamCallbacks {
   onSubagentStatus?: (data: ChatSubagentStatusEvent) => void;
   onClientToolCall?: (data: ChatClientToolCallEvent) => void;
   onToolCall?: (data: ChatToolCallEvent) => void;
+  onWaiting?: (data: ChatWaitingEvent) => void;
   onDone?: (data: ChatDoneEvent) => void;
   onError?: (data: ChatErrorEvent) => void;
 }
@@ -104,7 +115,6 @@ export interface ChatInput {
   // Title of a new session
   sessionName?: string;
   incognito?: boolean;
-  // Stream drop cancels the run when client tools are attached
   clientTools?: ChatClientTool[];
 }
 
@@ -162,106 +172,9 @@ export const sessionsApi = {
   chat: (agentId: string, data: ChatInput, signal?: AbortSignal) =>
     api.post<ChatResponse>(`/api/agents/${agentId}/chat`, data, { signal }),
 
-  // SSE streaming chat
-  chatStream: async (
-    agentId: string,
-    data: ChatInput,
-    callbacks: ChatStreamCallbacks,
-    signal?: AbortSignal
-  ): Promise<void> => {
-    const response = await fetchWithRefresh(`/api/agents/${agentId}/chat/stream`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-      signal,
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      callbacks.onError?.({
-        code: errorData.error?.code || 'STREAM_ERROR',
-        message: errorData.error?.message || 'Failed to start chat stream',
-      });
-      return;
-    }
-
-    const reader = response.body?.getReader();
-    if (!reader) {
-      callbacks.onError?.({ code: 'NO_READER', message: 'No response body reader' });
-      return;
-    }
-
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let currentEventType = '';
-
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          if (line.startsWith('event:')) {
-            currentEventType = line.slice(6).trim();
-            continue;
-          }
-          if (line.startsWith('data:')) {
-            const jsonStr = line.slice(5).trim();
-            if (!jsonStr) continue;
-
-            try {
-              const eventData = JSON.parse(jsonStr);
-
-              // Use event type if available, otherwise infer from data structure
-              switch (currentEventType) {
-                case 'init':
-                  callbacks.onInit?.(eventData as ChatInitEvent);
-                  break;
-                case 'status':
-                  callbacks.onStatus?.(eventData as ChatStatusEvent);
-                  break;
-                case 'subagent-status':
-                  callbacks.onSubagentStatus?.(eventData as ChatSubagentStatusEvent);
-                  break;
-                case 'tool-call':
-                  callbacks.onToolCall?.(eventData as ChatToolCallEvent);
-                  break;
-                case 'client-tool-call':
-                  callbacks.onClientToolCall?.(eventData as ChatClientToolCallEvent);
-                  break;
-                case 'done':
-                  callbacks.onDone?.(eventData as ChatDoneEvent);
-                  break;
-                case 'error':
-                  callbacks.onError?.(eventData as ChatErrorEvent);
-                  break;
-                default:
-                  // Fallback: infer from data structure
-                  if ('runId' in eventData && 'sessionId' in eventData && !('response' in eventData)) {
-                    callbacks.onInit?.(eventData as ChatInitEvent);
-                  } else if ('nodeId' in eventData && 'status' in eventData) {
-                    callbacks.onStatus?.(eventData as ChatStatusEvent);
-                  } else if ('response' in eventData) {
-                    callbacks.onDone?.(eventData as ChatDoneEvent);
-                  } else if ('code' in eventData && 'message' in eventData) {
-                    callbacks.onError?.(eventData as ChatErrorEvent);
-                  }
-              }
-              currentEventType = ''; // Reset after processing
-            } 
-            catch (e){
-              console.error('chatStream', e)
-            }
-          }
-        }
-      }
-    } finally {
-      reader.releaseLock();
-    }
-  },
+  // Starts a chat turn - follow it with runsApi.followEvents(runId)
+  chatStart: (agentId: string, data: ChatInput, signal?: AbortSignal) =>
+    api.post<ChatInitEvent>(`/api/agents/${agentId}/chat/start`, data, { signal }),
 
   // Cancel chat by runId
   cancelChat: (agentId: string, runId: string) =>

@@ -1,5 +1,21 @@
 import { api } from './client';
+import { readSse } from './sse';
 import type { Run, RunSummary, RunStatus, RunTriggerType } from '../types';
+import type {
+  ChatStreamCallbacks,
+  ChatStatusEvent,
+  ChatSubagentStatusEvent,
+  ChatToolCallEvent,
+  ChatClientToolCallEvent,
+  ChatWaitingEvent,
+  ChatDoneEvent,
+  ChatErrorEvent,
+} from './sessions';
+
+export interface HumanInputAnswer {
+  choice?: string;
+  data?: unknown;
+}
 
 export interface CancelRunResponse {
   id: string;
@@ -47,6 +63,39 @@ export const runsApi = {
   // Answer a client-tool-call SSE event; 409 TOOL_CALL_NOT_PENDING if already answered / timed out
   submitToolResult: (id: string, toolCallId: string, result: unknown) =>
     api.post<void>(`/api/runs/${id}/tool-results`, { toolCallId, result }),
+
+  // id - top-level run, requestId - waitingFor[].id; 400 - invalid choice, 409 - not answerable (answered, cancelled, finished)
+  submitHumanInput: (id: string, requestId: string, answer: HumanInputAnswer) =>
+    api.post<void>(`/api/runs/${id}/human-input/${encodeURIComponent(requestId)}`, answer),
+
+  /**
+   * SSE events of a run. Resolves when the server closes the stream (after done / error, or on a drop).
+   * cursor.lastEventId is kept up to date - reuse the same cursor on reconnect to get only the missed events.
+   * Dropping the stream never cancels the run.
+   */
+  followEvents: (
+    id: string,
+    callbacks: Omit<ChatStreamCallbacks, 'onInit'>,
+    options: { signal?: AbortSignal; cursor?: { lastEventId?: string } } = {}
+  ): Promise<void> => {
+    const cursor = options.cursor ?? {};
+    return readSse(
+      `/api/runs/${id}/events`,
+      ({ id: eventId, event, data }) => {
+        if (eventId) cursor.lastEventId = eventId;
+        switch (event) {
+          case 'status': callbacks.onStatus?.(data as ChatStatusEvent); break;
+          case 'subagent-status': callbacks.onSubagentStatus?.(data as ChatSubagentStatusEvent); break;
+          case 'tool-call': callbacks.onToolCall?.(data as ChatToolCallEvent); break;
+          case 'client-tool-call': callbacks.onClientToolCall?.(data as ChatClientToolCallEvent); break;
+          case 'waiting': callbacks.onWaiting?.(data as ChatWaitingEvent); break;
+          case 'done': callbacks.onDone?.(data as ChatDoneEvent); break;
+          case 'error': callbacks.onError?.(data as ChatErrorEvent); break;
+        }
+      },
+      { signal: options.signal, headers: cursor.lastEventId ? { 'Last-Event-ID': cursor.lastEventId } : undefined }
+    );
+  },
 
   listAll: (params?: ListRunsParams) => {
     const searchParams = new URLSearchParams();

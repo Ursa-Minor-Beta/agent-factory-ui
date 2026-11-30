@@ -1,5 +1,5 @@
 import type { ChatMessage, FileRef } from '../types';
-import type { MessageToolCall, MessageStatus } from '../../../types';
+import type { MessageToolCall, MessageStatus, HumanInputRequest } from '../../../types';
 import { extractFileRefsFromString, parseFileReferences } from './fileRefs';
 import { extractNodeOutput, formatContentWithFileRefs } from './formatting';
 
@@ -56,6 +56,7 @@ export interface ApiMessage {
   runId?: string;
   toolCalls?: MessageToolCall[] | null;
   status?: MessageStatus;
+  waitingFor?: HumanInputRequest[];
   createdAt: string;
 }
 
@@ -63,14 +64,15 @@ export interface ApiMessage {
  * Map API message to ChatMessage
  */
 export function mapApiMessageToChatMessage(m: ApiMessage): ChatMessage {
-  // Failed run - content is the plain error message; stopped run - content is not a reply
-  if (m.status === 'failed' || m.status === 'cancelled') {
+  // Failed run - content is the plain error message; stopped run - content is not a reply; waiting - content is the prompt
+  if (m.status === 'failed' || m.status === 'cancelled' || m.status === 'waiting') {
     return {
       id: m.id,
       role: m.role,
       runId: m.runId,
       content: m.content,
       status: m.status,
+      waitingFor: m.status === 'waiting' ? m.waitingFor ?? [] : undefined,
       toolCalls: m.toolCalls?.length ? m.toolCalls : undefined,
       createdAt: m.createdAt,
     };

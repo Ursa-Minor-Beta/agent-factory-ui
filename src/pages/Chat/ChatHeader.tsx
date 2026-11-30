@@ -3,9 +3,11 @@ import { IconMenu2, IconGhost, IconCode, IconSchema, IconFolder, IconLayoutSideb
 import type { ChatHeaderProps } from './types';
 import { Link } from 'react-router-dom';
 import { routes } from '../../config/routes';
+import { AgentSelect } from '../../components/common/AgentSelect';
 
 export function ChatHeader({
   agent,
+  onSelectAgent,
   workspaceName,
   isIncognito,
   isMobile,
@@ -52,10 +54,19 @@ export function ChatHeader({
                 </ActionIcon>
               </Tooltip>
             )}
-            { sidebarVisible && 
-                <Text fw={600}>{agent.name}</Text>
-            }
-            {sidebarVisible && workspaceName && agent.workspaceId && (
+            {onSelectAgent ? (
+              <AgentSelect
+                size="xs"
+                w={240}
+                value={agent?.id ?? null}
+                valueLabel={agent?.name}
+                onChange={onSelectAgent}
+                allowDeselect={false}
+              />
+            ) : (
+              (sidebarVisible || !agent) && <Text fw={600}>{agent?.name}</Text>
+            )}
+            {sidebarVisible && workspaceName && agent?.workspaceId && (
               <Link to={routes.workspace(agent.workspaceId)} style={{ textDecoration: 'none' }}>
                 <Badge
                   variant="light"
@@ -74,7 +85,7 @@ export function ChatHeader({
               </Tooltip>
             )}
           </Group>
-          <Group gap="xs">
+          {agent && <Group gap="xs">
             <Tooltip label="Visual editor">
               <Link
                 to={routes.agentEditor(agent.id)}
@@ -95,7 +106,7 @@ export function ChatHeader({
                 <IconCode size={18} />
               </ActionIcon>
             </Tooltip>
-          </Group>
+          </Group>}
         </Group>
       </Card>
     </Box>
