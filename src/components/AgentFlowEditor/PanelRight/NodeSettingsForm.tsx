@@ -1,6 +1,6 @@
 import { useEffect, useRef, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { TextInput as MantineTextInput, Alert, Stack, Divider, ScrollArea, Group, Text, ActionIcon, Tooltip, ThemeIcon } from '@mantine/core';
+import { TextInput as MantineTextInput, Stack, Divider, ScrollArea, Group, Text, ActionIcon, Tooltip, ThemeIcon } from '@mantine/core';
 import { IconPencil, IconQuestionMark } from '@tabler/icons-react';
 import type { Node } from '@xyflow/react';
 import type { NodeType, NodeTypeOption } from '../../../api';
