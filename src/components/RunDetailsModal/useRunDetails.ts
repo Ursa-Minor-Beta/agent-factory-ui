@@ -3,9 +3,11 @@ import { runsApi, sessionsApi } from '../../api';
 import type { Run } from '../../types';
 
 const POLL_INTERVAL_MS = 1_000;
+// Paused runs change only when someone answers
+const WAITING_POLL_INTERVAL_MS = 5_000;
 
 /**
- * Loads a run with its child runs, polls while it runs, cancels it.
+ * Loads a run with its child runs, polls while it runs or waits for input, cancels it.
  * Responses of a previous run id (or after close) are ignored.
  */
 export function useRunDetails(runId: string | null, enabled: boolean) {
@@ -46,10 +48,10 @@ export function useRunDetails(runId: string | null, enabled: boolean) {
     load(true);
   }, [enabled, runId, load]);
 
-  // Poll while running
+  // Poll while running / waiting
   useEffect(() => {
-    if (!enabled || loading || run?.status !== 'running') return;
-    const timeout = setTimeout(() => load(false), POLL_INTERVAL_MS);
+    if (!enabled || loading || (run?.status !== 'running' && run?.status !== 'waiting')) return;
+    const timeout = setTimeout(() => load(false), run.status === 'waiting' ? WAITING_POLL_INTERVAL_MS : POLL_INTERVAL_MS);
     return () => clearTimeout(timeout);
   }, [enabled, loading, run, load]);
 

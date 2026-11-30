@@ -6,6 +6,7 @@ export const NODE_TYPES = [
   'js',
   'agent',
   'branch',
+  'human',
   'memory-store',
   'memory-search',
   'memory-update',

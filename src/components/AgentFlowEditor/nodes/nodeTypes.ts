@@ -11,6 +11,7 @@ export const nodeTypes: NodeTypes = {
   js: BaseNode,
   agent: BaseNode,
   branch: BaseNode,
+  human: BaseNode,
   'memory-store': BaseNode,
   'memory-search': BaseNode,
   'memory-update': BaseNode,

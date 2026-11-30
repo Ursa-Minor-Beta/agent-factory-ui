@@ -5,4 +5,5 @@ export interface NavItem {
   adminOnly?: boolean;
   children?: NavItem[];
   onClick?: () => void;
+  badge?: number; // Count shown next to the label (hidden when 0)
 }

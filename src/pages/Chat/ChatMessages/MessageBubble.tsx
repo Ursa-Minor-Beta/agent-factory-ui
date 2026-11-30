@@ -4,6 +4,7 @@ import { IconCopy, IconCheck, IconListDetails, IconRepeat, IconAlertCircle, Icon
 import type { ChatMessage } from '../types';
 import { MessageContent } from './MessageContent';
 import { MessageToolCalls } from '../../../components/AgentStream';
+import { HumanInputList } from '../../../components/HumanInput';
 
 function formatMessageDate(dateString: string): string {
   const date = new Date(dateString);
@@ -23,10 +24,11 @@ interface MessageBubbleProps {
   isFirst: boolean;
   onViewRun: (runId: string) => void;
   onRepeat?: (input: Record<string, unknown>) => void;
+  onHumanAnswered?: (runId: string, nodeId: string) => void;
 }
 
 // Memoized - the list re-renders on every stream update, bubbles only when their own props change
-export const MessageBubble = memo(function MessageBubble({ message, isFirst, onViewRun, onRepeat }: MessageBubbleProps) {
+export const MessageBubble = memo(function MessageBubble({ message, isFirst, onViewRun, onRepeat, onHumanAnswered }: MessageBubbleProps) {
   return (
     <Box
       px="md"
@@ -67,6 +69,13 @@ export const MessageBubble = memo(function MessageBubble({ message, isFirst, onV
               </Text>
             </Box>
           </Group>
+        ) : message.status === 'waiting' && message.runId && message.waitingFor?.length ? (
+          <HumanInputList
+            runId={message.runId}
+            requests={message.waitingFor}
+            onAnswered={(nodeId) => onHumanAnswered?.(message.runId!, nodeId)}
+            onAlreadyAnswered={(nodeId) => onHumanAnswered?.(message.runId!, nodeId)}
+          />
         ) : message.status === 'cancelled' ? (
           <Group gap={6} wrap="nowrap">
             <IconPlayerStop size={14} color="var(--mantine-color-dimmed)" />

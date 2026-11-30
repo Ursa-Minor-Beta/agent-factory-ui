@@ -31,7 +31,7 @@ export function ScheduleHistory({ scheduleId }: { scheduleId: string }) {
         skip: (page - 1) * PAGE_SIZE,
         limit: PAGE_SIZE,
       });
-      setRuns(response.runs.map((r) => ({ ...r, status: r.serviceStatus === 'active' ? 'running' : r.status })));
+      setRuns(response.runs.map((r) => ({ ...r, status: r.serviceStatus === 'active' && r.status !== 'waiting' ? 'running' : r.status })));
       setTotal(response.total);
       setError('');
     } catch (err) {

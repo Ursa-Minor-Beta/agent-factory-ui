@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback, memo } from 'react';
+import { TagsInput } from '@mantine/core';
 import type { NodeTypeOption } from '../../../api';
 import type { NodeMetadata, TemplateRefs } from '../inputs/templateUtils';
 import { StringInput, TextInput, JSONInput, NumberInput, BooleanInput, EnumInput, MultiEnumInput } from '../inputs';
@@ -60,6 +61,21 @@ export const FieldInput = memo(function FieldInput({
       }
     };
   }, []);
+
+  // Free string list - type a value, Enter adds it
+  if (fieldType === 'string[]') {
+    return (
+      <TagsInput
+        size="xs"
+        label={fieldKey}
+        description={option?.description}
+        placeholder="Type and press Enter"
+        value={Array.isArray(value) ? value.map(String) : []}
+        onChange={handleChange}
+        clearable
+      />
+    );
+  }
 
   // Multi-select enum type
   if (fieldType === 'enum[]' && option?.values) {

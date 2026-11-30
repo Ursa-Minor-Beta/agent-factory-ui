@@ -170,7 +170,7 @@ export function useAssistantChat(assistantAgentId: string | undefined, agentKey:
 
       const editor = editorRef.current;
       const { name: agentName, description: agentDescription } = editor.getAgentInfo();
-      // Stream drop cancels the run (client tools attached) - useAgentStream aborts it on unmount
+      // Client tools attached - useAgentStream cancels the run on unmount
       const result = await start(
         assistantAgentId,
         {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { TextInput as MantineTextInput, Stack, Divider, ScrollArea, Group, Text, ActionIcon, Tooltip, ThemeIcon } from '@mantine/core';
+import { TextInput as MantineTextInput, Alert, Stack, Divider, ScrollArea, Group, Text, ActionIcon, Tooltip, ThemeIcon } from '@mantine/core';
 import { IconPencil, IconQuestionMark } from '@tabler/icons-react';
 import type { Node } from '@xyflow/react';
 import type { NodeType, NodeTypeOption } from '../../../api';
@@ -31,6 +31,11 @@ const DEBOUNCE_MS = 300;
 // HTTP node fields interpolated with secrets: url, every header value, body
 const SECRET_FIELDS: Record<string, string[]> = {
   http: ['url', 'headers', 'body'],
+};
+
+// Array options edited as a list of strings
+const STRING_LIST_FIELDS: Record<string, string[]> = {
+  human: ['choices'],
 };
 
 export function NodeSettingsForm({ node, nodes, nodeTypes, templateRefs, onUpdate, onUpdateId, onReplace }: NodeSettingsFormProps) {
@@ -108,7 +113,7 @@ export function NodeSettingsForm({ node, nodes, nodeTypes, templateRefs, onUpdat
     const map: Record<string, NodeTypeOption> = {};
     if (nodeType?.options) {
       for (const option of nodeType.options) {
-        map[option.name] = option;
+        map[option.name] = STRING_LIST_FIELDS[node.type ?? '']?.includes(option.name) ? { ...option, type: 'string[]' } : option;
       }
     }
     return map;

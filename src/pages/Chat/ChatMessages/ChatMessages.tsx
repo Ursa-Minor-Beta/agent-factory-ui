@@ -5,6 +5,7 @@ import { IconGhost } from '@tabler/icons-react';
 import type { ChatMessage, ChatMessagesProps } from '../types';
 import { MessageBubble } from './MessageBubble';
 import { RunStatus, type RunStep } from '../../../components/AgentStream';
+import type { HumanInputRequest } from '../../../types';
 
 // Changing values reach Header / Footer via Virtuoso context - the components themselves stay stable,
 // so the footer (run status spinner) is not remounted on every stream update
@@ -14,6 +15,8 @@ interface ListContext {
   statusText?: string;
   steps?: RunStep[];
   currentRunId?: string;
+  waiting?: HumanInputRequest[];
+  onHumanAnswered: (runId: string, nodeId: string) => void;
   inputHeight: number;
 }
 
@@ -26,7 +29,8 @@ const listComponents: Components<ChatMessage, ListContext> = {
     ) : null,
   Footer: ({ context }) => (
     <>
-      {context?.sending && (
+      {/* No spinner for a paused run - its questions are in the input panel */}
+      {context?.sending && !context.waiting?.length && (
         <RunStatus
           statusText={context.statusText}
           runId={context.currentRunId}
@@ -58,29 +62,32 @@ export function ChatMessages({
   onRepeat,
   statusText,
   steps,
+  waiting,
+  onHumanAnswered,
   inputHeight = 100,
 }: ChatMessagesProps) {
   const virtuosoRef = useRef<ElementRef<typeof Virtuoso>>(null);
   const isAtBottomRef = useRef(true);
 
   // Latest callbacks in a ref - parents may pass new functions each render, rows must not re-render because of it
-  const callbacksRef = useRef({ onViewRun, onRepeat });
+  const callbacksRef = useRef({ onViewRun, onRepeat, onHumanAnswered });
   useEffect(() => {
-    callbacksRef.current = { onViewRun, onRepeat };
-  }, [onViewRun, onRepeat]);
+    callbacksRef.current = { onViewRun, onRepeat, onHumanAnswered };
+  }, [onViewRun, onRepeat, onHumanAnswered]);
+  const handleHumanAnswered = useCallback((runId: string, nodeId: string) => callbacksRef.current.onHumanAnswered(runId, nodeId), []);
   const handleViewRun = useCallback((runId: string) => callbacksRef.current.onViewRun(runId), []);
   const handleRepeat = useCallback((input: Record<string, unknown>) => callbacksRef.current.onRepeat(input), []);
 
   const itemContent = useCallback(
     (index: number, message: ChatMessage) => (
-      <MessageBubble message={message} isFirst={index === 0} onViewRun={handleViewRun} onRepeat={handleRepeat} />
+      <MessageBubble message={message} isFirst={index === 0} onViewRun={handleViewRun} onRepeat={handleRepeat} onHumanAnswered={handleHumanAnswered} />
     ),
-    [handleViewRun, handleRepeat]
+    [handleViewRun, handleRepeat, handleHumanAnswered]
   );
 
   const context = useMemo<ListContext>(
-    () => ({ loadingMore, sending, statusText, steps, currentRunId, inputHeight }),
-    [loadingMore, sending, statusText, steps, currentRunId, inputHeight]
+    () => ({ loadingMore, sending, statusText, steps, currentRunId, waiting, onHumanAnswered: handleHumanAnswered, inputHeight }),
+    [loadingMore, sending, statusText, steps, currentRunId, waiting, handleHumanAnswered, inputHeight]
   );
 
   // Auto-scroll to bottom when new messages arrive (if already at bottom)

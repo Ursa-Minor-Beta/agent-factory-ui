@@ -49,6 +49,11 @@
   animation: run-lamp 1.6s ease-in-out infinite;
 }
 
+.react-flow__node.run-waiting .tabler-icon {
+  color: var(--mantine-color-yellow-5);
+  filter: drop-shadow(0 0 4px var(--mantine-color-yellow-7));
+}
+
 .react-flow__node.run-completed .tabler-icon {
   color: var(--mantine-color-green-5);
 }

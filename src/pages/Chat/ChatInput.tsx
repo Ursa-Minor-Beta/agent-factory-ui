@@ -4,12 +4,13 @@ import { useDebouncedCallback, useLocalStorage } from '@mantine/hooks';
 import { IconSend, IconChevronDown, IconPlayerPlay, IconPlayerStop, IconChevronUp } from '@tabler/icons-react';
 import type { ChatInputProps } from './types';
 import { AgentInputField } from './AgentInputField';
+import { HumanInputList } from '../../components/HumanInput';
 import { buildAgentInput, hasMissingRequired, isRequiredField } from './models/agentInput';
 
 const LS_OPTIONAL_FIELDS_KEY = 'chat-optional-fields-open';
 const DRAFT_DEBOUNCE_MS = 3000;
 
-export function ChatInput({ onSend, sending, inputSchema, draftKey, isMobile, onCancel, onHeightChange }: ChatInputProps) {
+export function ChatInput({ onSend, sending, inputSchema, draftKey, isMobile, onCancel, onHeightChange, waiting }: ChatInputProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { colorScheme } = useMantineColorScheme();
   const glassBg = colorScheme === 'dark' ? 'rgba(28, 28, 34, 0.85)' : 'rgba(255, 255, 255, 0.85)';
@@ -154,7 +155,20 @@ export function ChatInput({ onSend, sending, inputSchema, draftKey, isMobile, on
           pointerEvents: 'auto',
         }}
       >
-        {hasNoInputs ? (
+        {waiting ? (
+          <HumanInputList
+            runId={waiting.runId}
+            requests={waiting.requests}
+            onAnswered={waiting.onAnswered}
+            onAlreadyAnswered={waiting.onAnswered}
+            withFrame={false}
+            actions={
+              <Button size="xs" variant="default" leftSection={<IconPlayerStop size={14} />} onClick={onCancel}>
+                Stop
+              </Button>
+            }
+          />
+        ) : hasNoInputs ? (
           <Group justify="center">
             {sending ? (
               <Button

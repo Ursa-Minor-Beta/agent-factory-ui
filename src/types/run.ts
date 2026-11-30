@@ -1,8 +1,19 @@
 import type { NodeTypeName } from '../nodes';
 import type { ProviderType } from './provider';
 
-export type NodeStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped';
-export type RunStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelling' | 'cancelled';
+export type NodeStatus = 'pending' | 'running' | 'waiting' | 'completed' | 'failed' | 'skipped';
+export type RunStatus = 'pending' | 'running' | 'waiting' | 'completed' | 'failed' | 'cancelling' | 'cancelled';
+
+// Open question of a paused `human` node - answered via runsApi.submitHumanInput
+export interface HumanInputRequest {
+  nodeId: string;
+  prompt: string;
+  choices?: string[];
+  requestedAt: string;
+}
+
+// Run is still going on the server (waiting = paused on human nodes)
+export const isRunActive = (status?: RunStatus) => status === 'pending' || status === 'running' || status === 'waiting';
 
 export type RunTrigger =
   | { triggerType: 'agent_node'; nodeId: string }
@@ -74,6 +85,7 @@ export interface Run {
   childRuns?: Run[]; // Only when includeChildren=true
   childRunIds?: string[];
   usage?: Record<string, TokenUsage>; // Total per provider, includes child runs; old runs may have none
+  waitingFor?: HumanInputRequest[]; // status 'waiting' only
 }
 
 // Summary returned by list endpoints (without input/output/nodeStates)
@@ -92,6 +104,7 @@ export interface RunSummary {
   triggeredBy?: RunTrigger; // Old runs may have none
   childRunIds?: string[]; // Only when includeChildren=true
   usage?: Record<string, TokenUsage>; // Total per provider, includes child runs; old runs may have none
+  waitingFor?: HumanInputRequest[]; // status 'waiting' only, if the list endpoint returns it
 }
 
 export interface RunDetailsModalProps {
@@ -103,6 +116,7 @@ export interface RunDetailsModalProps {
 export const statusColors: Record<RunStatus, string> = {
   pending: 'gray',
   running: 'blue',
+  waiting: 'yellow',
   completed: 'green',
   failed: 'red',
   cancelling: 'orange',
@@ -112,6 +126,7 @@ export const statusColors: Record<RunStatus, string> = {
 export const nodeStatusColors: Record<NodeStatus, string> = {
   pending: 'gray',
   running: 'blue',
+  waiting: 'yellow',
   completed: 'green',
   failed: 'red',
   skipped: 'orange',
@@ -213,7 +228,7 @@ export function isNodeStateRedacted(state: NodeState): boolean {
 
 // Minimal run logging: finished run with empty input/output and only redacted nodes
 export function isRunRedacted(run: Run): boolean {
-  if (run.status === 'pending' || run.status === 'running') return false;
+  if (isRunActive(run.status)) return false;
   const states = Object.values(run.nodeStates ?? {});
   return isEmptyObject(run.input) && isEmptyObject(run.output) && states.length > 0 && states.every(isNodeStateRedacted);
 }

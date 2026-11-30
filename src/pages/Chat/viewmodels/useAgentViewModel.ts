@@ -27,7 +27,12 @@ export function useAgentViewModel(agentId: string | undefined): UseAgentViewMode
   );
 
   const loadAgent = useCallback(async () => {
-    if (!agentId) return;
+    if (!agentId) {
+      // All-chats page before an agent is picked
+      setAgent(null);
+      setLoading(false);
+      return;
+    }
 
     try {
       setLoading(true);

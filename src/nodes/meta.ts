@@ -11,6 +11,7 @@ import {
   IconDatabaseEdit,
   IconDatabaseMinus,
   IconBox,
+  IconUserQuestion,
   type Icon,
 } from '@tabler/icons-react';
 import type { NodeTypeName } from './types';
@@ -27,6 +28,7 @@ export const nodeTypeMeta: Record<NodeTypeName, NodeTypeMeta> = {
   js: { icon: IconCode },
   agent: { icon: IconRobot },
   branch: { icon: IconGitBranch },
+  human: { icon: IconUserQuestion },
   'memory-store': { icon: IconDatabasePlus },
   'memory-search': { icon: IconDatabaseSearch },
   'memory-update': { icon: IconDatabaseEdit },

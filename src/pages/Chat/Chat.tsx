@@ -1,6 +1,5 @@
 import { usePageTitle } from '../../layout/pageTitle';
-import { Box, Loader, Alert, Center, Modal, Text, Group, Button } from '@mantine/core';
-import { IconAlertCircle } from '@tabler/icons-react';
+import { Box, Loader, Center, Modal, Text, Group, Button } from '@mantine/core';
 import { ChatHeader } from './ChatHeader';
 import { ChatInput } from './ChatInput';
 import { ChatMessages } from './ChatMessages';
@@ -12,27 +11,12 @@ import { useChatFavicon } from './useChatFavicon';
 
 export function ChatPage() {
   const vm = useChatViewModel();
-  useChatFavicon(vm.sending);
+  // Paused run is not working - no busy favicon
+  useChatFavicon(vm.sending && vm.waiting.length === 0);
 
-  usePageTitle(vm.agent?.name);
+  usePageTitle('Chats');
   const { openEditAgent } = useAgentModal();
   const { openRunDetails } = useRunDetailsModal();
-
-  if (vm.agentLoading) {
-    return (
-      <Center style={{ height: '100%', minHeight: 400 }}>
-        <Loader />
-      </Center>
-    );
-  }
-
-  if (!vm.agent) {
-    return (
-      <Alert icon={<IconAlertCircle size={16} />} color="red">
-        {vm.agentError || 'Agent not found'}
-      </Alert>
-    );
-  }
 
   return (
     <Box
@@ -68,6 +52,11 @@ export function ChatPage() {
       {/* Sidebar */}
       <ChatSidebar
         sessions={vm.sessions}
+        showAgent
+        loadingMore={vm.sessionsLoadingMore}
+        onLoadMore={vm.loadMoreSessions}
+        agentFilter={vm.sessionsAgentFilter}
+        onAgentFilterChange={vm.setSessionsAgentFilter}
         currentSessionId={vm.currentSessionId}
         loading={vm.sessionsLoading}
         onNewChat={vm.startNewChat}
@@ -83,6 +72,7 @@ export function ChatPage() {
       <Box style={{ flex: 1, position: 'relative', minWidth: 0, overflow: 'hidden' }}>
         <ChatHeader
           agent={vm.agent}
+          onSelectAgent={vm.isNewChat ? vm.setNewChatAgentId : undefined}
           workspaceName={vm.workspaceName}
           isIncognito={vm.isIncognitoSession || (vm.isNewChat && vm.startIncognito)}
           isMobile={vm.isMobile}
@@ -92,6 +82,16 @@ export function ChatPage() {
           onEditAgent={() => vm.agent && openEditAgent(vm.agent.id)}
         />
 
+        {!vm.agent ? (
+          <Center style={{ height: '100%' }}>
+            {vm.agentLoading ? (
+              <Loader />
+            ) : (
+              <Text c="dimmed">{vm.agentError || 'Select an agent to start a chat'}</Text>
+            )}
+          </Center>
+        ) : (
+        <>
         <ChatMessages
           currentRunId={vm.currentRunId ?? undefined}
           messages={vm.messages}
@@ -104,6 +104,8 @@ export function ChatPage() {
           loadingMore={vm.loadingMoreMessages}
           statusText={vm.statusText}
           steps={vm.steps}
+          waiting={vm.waiting}
+          onHumanAnswered={vm.onHumanAnswered}
           inputHeight={vm.inputHeight}
           onLoadMore={vm.loadMoreMessages}
           onViewRun={openRunDetails}
@@ -118,7 +120,14 @@ export function ChatPage() {
           onSend={vm.send}
           onCancel={vm.cancel}
           onHeightChange={vm.setInputHeight}
+          waiting={
+            vm.currentRunId && vm.waiting.length > 0
+              ? { runId: vm.currentRunId, requests: vm.waiting, onAnswered: (nodeId) => vm.onHumanAnswered(vm.currentRunId!, nodeId) }
+              : undefined
+          }
         />
+        </>
+        )}
       </Box>
     </Box>
   );

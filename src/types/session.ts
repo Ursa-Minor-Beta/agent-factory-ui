@@ -21,7 +21,10 @@ export interface MessageToolCall {
   error?: string | string[];
 }
 
-export type MessageStatus = 'completed' | 'failed' | 'cancelled';
+import type { HumanInputRequest } from './run';
+
+// waiting - run paused on human nodes, content is the prompt; updated in place (same runId) when the run ends
+export type MessageStatus = 'completed' | 'failed' | 'cancelled' | 'waiting';
 
 export interface Message {
   id: string;
@@ -33,6 +36,7 @@ export interface Message {
   runId?: string;
   // Assistant messages: outcome of the run (missing = completed). failed - content is the error message
   status?: MessageStatus;
+  waitingFor?: HumanInputRequest[]; // status 'waiting' only
   createdAt: string;
 }
 

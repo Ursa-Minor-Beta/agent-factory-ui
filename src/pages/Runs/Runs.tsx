@@ -15,6 +15,7 @@ import {
   IconRobot,
   IconPlayerStop,
   IconTrash,
+  IconHandStop,
 } from '@tabler/icons-react';
 import { runsApi, sessionsApi } from '../../api';
 import type { ListRunsParams } from '../../api/runs';
@@ -30,12 +31,13 @@ import {
   type SortValue,
 } from '../../components/common/DataTable';
 import type { FilterOption } from '../../components/common/TableFilters';
-import { statusColors, formatDuration, formatTokens, sumProviderUsage } from '../../types';
+import { statusColors, isRunActive, formatDuration, formatTokens, sumProviderUsage } from '../../types';
 import { DeleteRunsModal } from './DeleteRunsModal';
 
 const statusIcons: Record<RunStatus, React.ReactNode> = {
   pending: <IconClock size={14} />,
   running: <IconPlayerPlay size={14} />,
+  waiting: <IconHandStop size={14} />,
   completed: <IconCheck size={14} />,
   failed: <IconX size={14} />,
   cancelling: <IconClock size={14} />,
@@ -58,6 +60,7 @@ interface RunsFilters {
 const STATUS_OPTIONS: FilterOption[] = [
   { value: 'pending', label: 'Pending' },
   { value: 'running', label: 'Running' },
+  { value: 'waiting', label: 'Waiting for input' },
   { value: 'completed', label: 'Completed' },
   { value: 'failed', label: 'Failed' },
   { value: 'cancelling', label: 'Cancelling' },
@@ -99,7 +102,7 @@ export function RunsPage() {
     return {
       rows: response.runs.map((r) => ({
         ...r,
-        status: r.serviceStatus === 'active' ? 'running' : r.status,
+        status: r.serviceStatus === 'active' && r.status !== 'waiting' ? 'running' : r.status,
       })),
       total: response.total,
     };
@@ -343,7 +346,7 @@ export function RunsPage() {
       stopPropagation: true,
       render: (run) => (
         <Group gap={4} wrap="nowrap" justify="flex-end">
-          {(run.status === 'pending' || run.status === 'running') && (
+          {isRunActive(run.status) && (
             <Tooltip label="Cancel run">
               <ActionIcon
                 color="orange"

@@ -11,6 +11,7 @@ import { WorkspaceModal } from '../components/Workspace';
 import { workspacesApi } from '../api/workspaces';
 import { routes } from '../config/routes';
 import type { NavItem } from './types';
+import { useWaitingRunsCount } from './useWaitingRunsCount';
 import { config } from '../config';
 import { getPageTitle } from './pageTitle';
 
@@ -97,7 +98,13 @@ export function Layout() {
       .filter((item): item is NavItem => item !== null);
   };
 
-  const filteredNavItems = filterNavItems(navItems);
+  const waitingCount = useWaitingRunsCount();
+  // Runs waiting for human input - counted on Monitoring > Runs
+  const filteredNavItems = filterNavItems(navItems).map((item) =>
+    item.children
+      ? { ...item, children: item.children.map((child) => (child.path === routes.runs() ? { ...child, badge: waitingCount } : child)) }
+      : item
+  );
   const navCollapsed = collapsed && !isMobile;
   const navbarWidth = navCollapsed ? 64 : 240;
 

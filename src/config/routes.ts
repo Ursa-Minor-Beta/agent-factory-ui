@@ -7,9 +7,12 @@ export const routes = {
   login: (redirect?: string) =>
     redirect ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login',
 
+  chats: (sessionId?: string) => (sessionId ? `/chats/${sessionId}` : '/chats'),
+
   agents: () => '/agents',
+  // New chat with this agent on the Chats page (the session alone identifies its agent)
   agentChat: (agentId: string, sessionId?: string) =>
-    sessionId ? `/agents/${agentId}/chat/${sessionId}` : `/agents/${agentId}/chat`,
+    sessionId ? `/chats/${sessionId}` : `/chats?agentId=${encodeURIComponent(agentId)}`,
   agentEditor: (agentId: string) => `/agents/${agentId}/editor`,
   newAgentEditor: (workspaceId?: string) =>
     workspaceId ? `/agents/new/editor?workspaceId=${workspaceId}` : '/agents/new/editor',
