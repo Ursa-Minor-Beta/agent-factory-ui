@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Group, Paper, Radio, Stack, Text, Textarea } from '@mantine/core';
+import { useLocalStorage } from '@mantine/hooks';
 import { runsApi, ApiError } from '../../api';
 import { getHumanInputSource, type HumanInputRequest } from '../../types';
 import { MarkdownRenderer } from '../MarkdownRenderer';
@@ -32,7 +33,23 @@ export function HumanInputCard({ runId, request, onAnswered, onAlreadyAnswered, 
   const [choice, setChoice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  // Prompt box height set by dragging its corner, shared by all cards
+  const [promptHeight, setPromptHeight] = useLocalStorage<number | null>({
+    key: 'human-input-prompt-height',
+    defaultValue: null,
+  });
   const hasChoices = !!request.choices?.length;
+
+  const handlePromptMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    // unlock max height only when the resize handle (bottom-right corner) is grabbed
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    if (e.clientX > rect.right - 16 && e.clientY > rect.bottom - 16) {
+      setPromptHeight(Math.round(rect.height));
+      // save the dragged height when the drag ends
+      window.addEventListener('mouseup', () => setPromptHeight(el.offsetHeight), { once: true });
+    }
+  };
 
   const submit = async () => {
     const trimmedNote = note.trim();
@@ -81,7 +98,13 @@ export function HumanInputCard({ runId, request, onAnswered, onAlreadyAnswered, 
             Waiting for input · {source ? `${source} › ${request.nodeId}` : request.nodeId}
           </Text>
         </Group>
-        <Box fz="sm" mah={240} style={{ overflowY: 'auto' }}>
+        <Box
+          fz="sm"
+          h={promptHeight ?? undefined}
+          mah={promptHeight ? '70vh' : 240}
+          style={{ overflowY: 'auto', resize: 'vertical' }}
+          onMouseDown={handlePromptMouseDown}
+        >
           <MarkdownRenderer>{request.prompt}</MarkdownRenderer>
         </Box>
         {!readOnly && (
