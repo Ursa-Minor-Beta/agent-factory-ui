@@ -74,7 +74,7 @@ export function HumanInputCard({ runId, request, onAnswered, onAlreadyAnswered, 
             Waiting for input · {source ? `${source} › ${request.nodeId}` : request.nodeId}
           </Text>
         </Group>
-        <Box fz="sm">
+        <Box fz="sm" mah={240} style={{ overflowY: 'auto' }}>
           <MarkdownRenderer>{request.prompt}</MarkdownRenderer>
         </Box>
         {!readOnly && (
