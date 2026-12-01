@@ -37,12 +37,19 @@ export function HumanInputCard({ runId, request, onAnswered, onAlreadyAnswered, 
   const submit = async () => {
     const trimmedNote = note.trim();
     const data = hasChoices
-      ? trimmedNote ? { note: trimmedNote } : undefined
-      : { answer: answer.trim(), ...(trimmedNote ? { note: trimmedNote } : {}) };
+      ? trimmedNote 
+        ? { note: trimmedNote } 
+        : undefined
+      : { answer: answer.trim(), ...(trimmedNote 
+        ? { note: trimmedNote } 
+        : {}) };
     setSubmitting(true);
     setError('');
     try {
-      await runsApi.submitHumanInput(runId, request.id, { choice: hasChoices ? choice ?? undefined : undefined, data });
+      await runsApi.submitHumanInput(runId, request.id, { choice: hasChoices 
+          ? choice ?? undefined 
+          : undefined, data 
+        });
       window.dispatchEvent(new CustomEvent(WAITING_RUNS_CHANGED_EVENT));
       onAnswered?.(request.id);
     } 
