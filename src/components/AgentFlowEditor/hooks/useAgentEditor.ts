@@ -34,9 +34,8 @@ import {
 } from '../utils/converters';
 import { routes } from '../../../config/routes';
 import { edgeLayoutStore } from '../edges/edgeLayoutStore';
+import { DEFAULT_EDGE_TYPE_KEY, DEFAULT_LAYOUT_DIRECTION_KEY } from '../constants';
 
-const DEFAULT_EDGE_TYPE_KEY = 'agent-editor-default-edge-type';
-const DEFAULT_LAYOUT_DIRECTION_KEY = 'agent-editor-default-layout-direction';
 
 interface UseAgentEditorOptions {
   agentId?: string;

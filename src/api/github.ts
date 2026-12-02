@@ -3,6 +3,7 @@ import { clearAgentsCache } from './agents';
 import type {
   GitHubSync,
   GitHubCommit,
+  GitHubCommitSnapshot,
   GitHubLinkRequest,
   GitHubImportRequest,
   GitHubImportResponse,
@@ -49,6 +50,10 @@ export const githubApi = {
     api.get(`/api/agents/${agentId}/github/commits`),
 
   // Update GitHub sync settings
+  // Agent content at a commit, without pulling
+  getAgentAtCommit: (agentId: string, sha: string): Promise<GitHubCommitSnapshot> =>
+    api.get(`/api/agents/${agentId}/github/commits/${sha}`),
+
   updateSettings: (agentId: string, data: GitHubUpdateSettingsRequest): Promise<GitHubSync> =>
     api.put(`/api/agents/${agentId}/github`, data),
 };

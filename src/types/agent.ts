@@ -129,6 +129,16 @@ export interface AgentListResponse {
   total: number;
 }
 
+// GET /api/agents/:id/versions - historical snapshots of an agent
+export interface AgentVersion extends Agent {
+  agentIdRef: string;
+}
+
+export interface AgentVersionListResponse {
+  versions: AgentVersion[];
+  total: number;
+}
+
 export interface AgentForm {
   name: string;
   description: string;

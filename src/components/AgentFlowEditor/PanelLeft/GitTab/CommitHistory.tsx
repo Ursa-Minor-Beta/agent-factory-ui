@@ -1,5 +1,5 @@
 import { Text, Stack, Loader, Timeline, Group, ActionIcon, Tooltip, Anchor, Alert } from '@mantine/core';
-import { IconGitCommit, IconCloudUpload, IconCloudDownload, IconEdit, IconAlertCircle } from '@tabler/icons-react';
+import { IconGitCommit, IconCloudUpload, IconCloudDownload, IconEdit, IconAlertCircle, IconEye } from '@tabler/icons-react';
 import { GitHubSyncStatus } from '../../../../types/github';
 
 interface GitHubCommit {
@@ -16,12 +16,13 @@ interface CommitHistoryProps {
   currentCommitSha?: string | null;
   pullingCommit?: string | null;
   onPullCommit?: (sha: string) => void;
+  onPreviewCommit?: (commit: GitHubCommit) => void;
   repository?: string;
   publicRepo?: boolean;
   error?: string | null;
 }
 
-export function CommitHistory({ commits, loading, status, currentCommitSha, pullingCommit, onPullCommit, repository, publicRepo, error }: CommitHistoryProps) {
+export function CommitHistory({ commits, loading, status, currentCommitSha, pullingCommit, onPullCommit, onPreviewCommit, repository, publicRepo, error }: CommitHistoryProps) {
   const getCommitUrl = (sha: string) => {
     if (!repository) return null;
     return `https://github.com/${repository}/commit/${sha}`;
@@ -74,6 +75,13 @@ export function CommitHistory({ commits, loading, status, currentCommitSha, pull
                       <Text size="xs" c="teal" style={{ flexShrink: 0 }}>
                         current
                       </Text>
+                    )}
+                    {!isCurrent && onPreviewCommit && (
+                      <Tooltip label="Preview changes">
+                        <ActionIcon size="xs" variant="subtle" onClick={() => onPreviewCommit(commit)} style={{ flexShrink: 0 }}>
+                          <IconEye size={14} />
+                        </ActionIcon>
+                      </Tooltip>
                     )}
                     {!isCurrent && onPullCommit && (
                       <Tooltip label="Load this version">

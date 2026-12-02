@@ -1,4 +1,4 @@
-import type { ImportCollectionSchema } from './agent';
+import type { AgentNode, AgentSettings, EditorData, ImportCollectionSchema } from './agent';
 
 // GitHub Sync entity types
 export const GitHubSyncEntity = {
@@ -38,6 +38,16 @@ export interface GitHubCommit {
   message: string;
   date: string;
   author: string;
+}
+
+// GET /api/agents/:id/github/commits/:sha - agent content at a commit (read-only)
+export interface GitHubCommitSnapshot {
+  sha: string;
+  name: string;
+  description?: string;
+  nodes: AgentNode[];
+  editorData?: EditorData;
+  settings?: AgentSettings;
 }
 
 // API request/response types

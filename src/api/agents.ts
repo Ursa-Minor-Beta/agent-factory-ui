@@ -1,6 +1,6 @@
 import { api, fetchWithRefresh, ApiError } from './client';
 import { registerSessionCache } from '../utils/session';
-import type { Agent, AgentGraph, AgentQueryParams, AgentListResponse, EditorData, AgentSettings, AgentNode, AgentExportData, AgentImportRequest, AgentImportResponse } from '../types';
+import type { Agent, AgentGraph, AgentQueryParams, AgentListResponse, AgentVersion, AgentVersionListResponse, EditorData, AgentSettings, AgentNode, AgentExportData, AgentImportRequest, AgentImportResponse } from '../types';
 
 export interface AgentExample {
   name: string;
@@ -127,6 +127,15 @@ export const agentsApi = {
 
   export: (id: string) =>
     api.get<AgentExportData>(`/api/agents/${id}/export`),
+
+  listVersions: (id: string, params: { skip?: number; limit?: number } = {}) =>
+    api.get<AgentVersionListResponse>(`/api/agents/${id}/versions${buildQueryString(params)}`),
+
+  getVersion: (id: string, versionId: string) =>
+    api.get<AgentVersion>(`/api/agents/${id}/versions/${versionId}`),
+
+  restoreVersion: (id: string, versionId: string) =>
+    mutating(api.post<Agent>(`/api/agents/${id}/versions/${versionId}/restore`)),
 
   import: (data: AgentImportRequest) =>
     mutating(api.post<AgentImportResponse>('/api/agents/import', data)),

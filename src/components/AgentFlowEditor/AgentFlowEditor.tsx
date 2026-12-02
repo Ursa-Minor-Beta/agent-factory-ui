@@ -348,6 +348,7 @@ export function AgentFlowEditor({ agentId, workspaceId }: AgentFlowEditorProps) 
           layoutDirection={layoutDirection}
           nodeTypes={availableNodeTypes}
           savedAt={savedAt}
+          dirty={history.isDirty || canvasSettingsDirty || agentInfoDirty}
           onActiveTabChange={setActiveTab}
           onAddNode={handleAddNode}
           onAgentInfoChange={updateAgentInfo}

@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef, memo, type ReactNode, type Re
 import { ActionIcon, Box, Tabs, Tooltip } from '@mantine/core';
 import {
   IconHierarchy2,
+  IconHistory,
   IconBrandGithub,
   IconCalendarTime,
   IconComponents,
@@ -25,6 +26,7 @@ import { SettingsTab } from './SettingsTab';
 import { RunTab, type AgentRunner } from './RunTab';
 import { TemplatesTab } from './TemplatesTab';
 import { GitTab } from './GitTab';
+import { HistoryTab } from './HistoryTab';
 import { WebhooksTab } from './WebhooksTab';
 import { AssistantTab, type AssistantEditor } from './AssistantTab';
 import { AgentsNavigatorGraph } from '../../AgentsGraph';
@@ -58,6 +60,7 @@ interface PanelLeftProps {
   hasNodes: boolean;
   activeTab?: string | null;
   savedAt?: number;
+  dirty?: boolean;
   onActiveTabChange?: (tab: string | null) => void;
   onAddNode: (nodeType: NodeType, exampleIndex?: number) => void;
   onEdgeTypeChange: (value: string) => void;
@@ -81,7 +84,7 @@ interface PanelLeftProps {
   runnerRef?: RefObject<AgentRunner | null>;
 }
 
-export const PanelLeft = memo(function({ hidden, header, nodeTypes, existingNodeTypes, edgeType, layoutDirection, agent, hasNodes, activeTab: externalActiveTab, savedAt, onActiveTabChange, onAddNode, onEdgeTypeChange, onLayoutDirectionChange, onAgentInfoChange, onSettingsChange, onWorkspaceChange, onLoadTemplate, onExport, onAgentDeleted, exporting, onReloadAgent, onRunStart, onNodeStatus, onRunEnd, onRunClear, runRequest, onRunInputsRequired, onRunningChange, assistantEditor, runnerRef }: PanelLeftProps) {
+export const PanelLeft = memo(function({ hidden, header, nodeTypes, existingNodeTypes, edgeType, layoutDirection, agent, hasNodes, activeTab: externalActiveTab, savedAt, dirty, onActiveTabChange, onAddNode, onEdgeTypeChange, onLayoutDirectionChange, onAgentInfoChange, onSettingsChange, onWorkspaceChange, onLoadTemplate, onExport, onAgentDeleted, exporting, onReloadAgent, onRunStart, onNodeStatus, onRunEnd, onRunClear, runRequest, onRunInputsRequired, onRunningChange, assistantEditor, runnerRef }: PanelLeftProps) {
   const [agentRunStatuses, setAgentRunStatuses] = useState<Record<string, NodeStatus>>({});
   const [assistantSending, setAssistantSending] = useState(false);
   const [viewingNodeType, setViewingNodeType] = useState<NodeType | null>(null);
@@ -97,7 +100,7 @@ export const PanelLeft = memo(function({ hidden, header, nodeTypes, existingNode
   // Relations tab only exists for agents in a workspace, Schedules - for saved agents
   // Webhooks tab only exists for saved agents
   const activeTab = ((requestedTab === 'relations' && !workspaceId) || (requestedTab === 'schedules' && !agent?.id)
-   ) || (requestedTab === 'webhooks' && !agent?.id) 
+   ) || (requestedTab === 'webhooks' && !agent?.id) || (requestedTab === 'history' && !agent?.id)
       ? 'nodes'
       : requestedTab;
   const setActiveTab = (tab: string | null) => {
@@ -211,6 +214,7 @@ export const PanelLeft = memo(function({ hidden, header, nodeTypes, existingNode
               <IconTab value="templates" label="Templates" icon={IconTemplate} />
               <IconTab value="schedules" label="Schedules" icon={IconCalendarTime} disabled={!agent?.id} disabledReason="save the agent first" />
               <IconTab value="webhooks" label="Webhooks" icon={IconWebhook} disabled={!agent?.id} disabledReason="save the agent first" />
+              <IconTab value="history" label="History" icon={IconHistory} disabled={!agent?.id} disabledReason="save the agent first" />
               <IconTab value="git" label="Git" icon={IconBrandGithub} />
               <IconTab value="settings" label="Settings" icon={IconSettings} />
             </Tabs.List>
@@ -304,6 +308,14 @@ export const PanelLeft = memo(function({ hidden, header, nodeTypes, existingNode
             {agent?.id && (
               <Tabs.Panel value="webhooks" style={{ flex: 1, minHeight: 0, overflowY: 'auto' }} p="xs">
                 <WebhooksTab agentId={agent.id} workspaceId={workspaceId} />
+              </Tabs.Panel>
+            )}
+
+            {agent?.id && (
+              <Tabs.Panel value="history" style={{ flex: 1, minHeight: 0 }}>
+                {activeTab === 'history' && (
+                  <HistoryTab agent={agent} savedAt={savedAt} dirty={dirty} onReloadAgent={onReloadAgent} />
+                )}
               </Tabs.Panel>
             )}
 

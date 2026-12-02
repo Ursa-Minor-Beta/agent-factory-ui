@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, memo } from 'react';
 import { Link } from 'react-router-dom';
 import { Stack, Alert, Accordion, Anchor } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconAlertCircle, IconGitFork } from '@tabler/icons-react';
+import { IconAlertCircle, IconCloudDownload, IconGitFork } from '@tabler/icons-react';
 import type { Agent } from '../../../../types/agent';
 import { useGitHubData } from './useGitHubData';
 import { GitHubStatus } from './GitHubStatus';
@@ -11,6 +11,8 @@ import { GitSyncActions } from './GitSyncActions';
 import { GitSyncSettingsModal } from './GitSyncSettingsModal';
 import { githubApi } from '../../../../api/github';
 import { routes } from '../../../../config/routes';
+import type { GitHubCommit } from '../../../../types/github';
+import { AgentCompareModal, type AgentCompareRequest } from '../../AgentCompare';
 
 const ACCORDION_STORAGE_KEY = 'agent-editor-git-accordion';
 
@@ -26,6 +28,7 @@ export const GitTab = memo(function GitTab({ agent, savedAt, onReloadAgent }: Gi
   const [pulling, setPulling] = useState(false);
   const [pullingCommit, setPullingCommit] = useState<string | null>(null);
   const initialSavedAt = useRef(savedAt);
+  const [compareRequest, setCompareRequest] = useState<AgentCompareRequest | null>(null);
   const [settingsOpened, { open: openSettings, close: closeSettings }] = useDisclosure(false);
   const [accordionValue, setAccordionValue] = useState<string[]>(() => {
     const saved = localStorage.getItem(ACCORDION_STORAGE_KEY);
@@ -128,6 +131,19 @@ export const GitTab = memo(function GitTab({ agent, savedAt, onReloadAgent }: Gi
     }
   };
 
+  const handlePreviewCommit = (commit: GitHubCommit) => {
+    const agentId = agent.id;
+    if (!agentId) return;
+    setCompareRequest({
+      title: `Commit ${commit.sha.substring(0, 7)} · ${commit.message}`,
+      // Sub-agents are resolved through the root agent sync by the backend
+      load: () => githubApi.getAgentAtCommit(agentId, commit.sha),
+      actionLabel: 'Load this commit',
+      actionIcon: <IconCloudDownload size={14} />,
+      onAction: () => handlePullCommit(commit.sha),
+    });
+  };
+
   return (
     <Stack gap="xs" p="xs">
 
@@ -172,6 +188,7 @@ export const GitTab = memo(function GitTab({ agent, savedAt, onReloadAgent }: Gi
               currentCommitSha={syncStatus.lastCommitSha}
               pullingCommit={pullingCommit}
               onPullCommit={handlePullCommit}
+              onPreviewCommit={handlePreviewCommit}
               repository={syncStatus.repository}
               publicRepo={syncStatus.publicRepo}
               error={commitsError}
@@ -179,6 +196,8 @@ export const GitTab = memo(function GitTab({ agent, savedAt, onReloadAgent }: Gi
           </Accordion.Panel>
         </Accordion.Item>
       </Accordion>
+
+      <AgentCompareModal agentId={agent.id} request={compareRequest} onClose={() => setCompareRequest(null)} />
 
       {syncAgentId && (
         <GitSyncSettingsModal
