@@ -52,7 +52,8 @@ export function NavbarLinks({ items, collapsed, closeMobile }: NavbarLinksProps)
   const renderParentNavLink = (item: NavItem) => {
     const isActive = location.pathname.startsWith(item.path);
 
-    const isOpened = openedItems.includes(item.path) || isActive;
+    // Fold state is controlled only by the user (persisted); navigation never re-expands it
+    const isOpened = openedItems.includes(item.path);
 
     const navLinkContent = (
       <NavLink
@@ -60,7 +61,7 @@ export function NavbarLinks({ items, collapsed, closeMobile }: NavbarLinksProps)
         leftSection={item.icon}
         opened={isOpened}
         onChange={() => toggleItem(item.path)}
-        active={collapsed && isActive}
+        active={isActive && (collapsed || !isOpened)}
         onClick={collapsed ? () => navigate(item.path) : undefined}
         style={{
           borderRadius: 'var(--mantine-radius-md)',
