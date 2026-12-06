@@ -61,7 +61,7 @@ export function NavbarLinks({ items, collapsed, closeMobile }: NavbarLinksProps)
         leftSection={item.icon}
         opened={isOpened}
         onChange={() => toggleItem(item.path)}
-        active={collapsed && isActive}
+        active={isActive && (collapsed || !isOpened)}
         onClick={collapsed ? () => navigate(item.path) : undefined}
         style={{
           borderRadius: 'var(--mantine-radius-md)',
