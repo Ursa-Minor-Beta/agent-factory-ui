@@ -70,7 +70,7 @@ export function ToolCallRow({ name, label, status, toolType, depth = 0, args, du
           {formatArgs(args)}
         </Text>
       )}
-      {(Array.isArray(error) ? error : error ? [error] : []).map((err) => (
+      {(Array.isArray(error) ? error : (!!error || error !== 'null') ? [error] : []).map((err) => (
         <Text key={err} size="xs" c="orange" pl={36} truncate title={err}>
           {err}
         </Text>
