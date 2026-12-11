@@ -15,7 +15,7 @@ export interface CreateMemorySchemaInput {
   fields: MemorySchemaField[];
   enableEmbeddings?: boolean;
   embeddingField?: string;
-  workspaceId?: string;
+  workspaceId?: string | null;
 }
 
 export interface UpdateMemorySchemaInput {

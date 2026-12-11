@@ -143,7 +143,7 @@ export function CollectionModal({ opened, onClose, collection, workspaceId, onSu
         name: data.name,
         description: data.description || undefined,
         fields: data.fields.filter((f) => f.name.trim()),
-        workspaceId: data.selectedWorkspaceId || undefined,
+        workspaceId: data.selectedWorkspaceId || null,
       };
 
       if (collection) {
